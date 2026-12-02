@@ -1,6 +1,6 @@
 /**
  * Passable HVAC Card
- * Version: 1.6.0
+ * Version: 1.6.1
  * GitHub: https://github.com/GBear09/passable-hvac-card
  *
  * Dynamic Multi-System HVAC, Heat Pump, and Comfort Control Custom Card for Home Assistant.
@@ -8,7 +8,7 @@
  * dedicated multi-room climate & runtime statistics popup, and air filter maintenance tracking.
  */
 
-const CARD_VERSION = "1.6.0";
+const CARD_VERSION = "1.6.1";
 
 const HVAC_ROOM_PALETTE = [
   "#38bdf8",
@@ -3026,26 +3026,26 @@ class PassableHvacCard extends LitElement {
     if (!hasHeat && !hasCool) return html``;
 
     return html`
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
-        <span class="control-label" style="font-size:0.85rem; font-weight:600; flex:1;">${label}</span>
-        <div style="display:flex; gap:6px; align-items:center;">
+      <div class="preset-setpoint-row">
+        <span class="preset-setpoint-label">${label}</span>
+        <div class="preset-setpoint-controls ${hasHeat && hasCool ? "two-col" : "one-col"}">
           ${hasHeat
             ? html`
-                <div class="step-controller-pill" style="padding:2px 8px;">
-                  <ha-icon icon="mdi:fire" style="--mdc-icon-size:13px; color:#f97316; margin-right:2px;"></ha-icon>
-                  <button class="pill-btn" style="padding:0 5px; font-size:1.1rem;" @click=${() => this._adjustNumberEntity(heatEntityId, -1)}>-</button>
-                  <span class="pill-value" style="font-size:1rem; font-weight:700; min-width:28px; text-align:center; color:var(--primary-text-color);">${Math.round(parseFloat(heatObj.state))}°</span>
-                  <button class="pill-btn" style="padding:0 5px; font-size:1.1rem;" @click=${() => this._adjustNumberEntity(heatEntityId, 1)}>+</button>
+                <div class="step-controller-pill preset-stepper">
+                  <ha-icon icon="mdi:fire" style="--mdc-icon-size:14px; color:#f97316; flex-shrink:0;"></ha-icon>
+                  <button class="pill-btn preset-step-btn" @click=${() => this._adjustNumberEntity(heatEntityId, -1)} aria-label="Decrease ${label} heat"><ha-ripple></ha-ripple>-</button>
+                  <span class="pill-value" style="font-size:0.98rem; font-weight:700; min-width:28px; text-align:center; color:var(--primary-text-color);">${Math.round(parseFloat(heatObj.state))}°</span>
+                  <button class="pill-btn preset-step-btn" @click=${() => this._adjustNumberEntity(heatEntityId, 1)} aria-label="Increase ${label} heat"><ha-ripple></ha-ripple>+</button>
                 </div>
               `
             : ""}
           ${hasCool
             ? html`
-                <div class="step-controller-pill" style="padding:2px 8px;">
-                  <ha-icon icon="mdi:snowflake" style="--mdc-icon-size:13px; color:#38bdf8; margin-right:2px;"></ha-icon>
-                  <button class="pill-btn" style="padding:0 5px; font-size:1.1rem;" @click=${() => this._adjustNumberEntity(coolEntityId, -1)}>-</button>
-                  <span class="pill-value" style="font-size:1rem; font-weight:700; min-width:28px; text-align:center; color:var(--primary-text-color);">${Math.round(parseFloat(coolObj.state))}°</span>
-                  <button class="pill-btn" style="padding:0 5px; font-size:1.1rem;" @click=${() => this._adjustNumberEntity(coolEntityId, 1)}>+</button>
+                <div class="step-controller-pill preset-stepper">
+                  <ha-icon icon="mdi:snowflake" style="--mdc-icon-size:14px; color:#38bdf8; flex-shrink:0;"></ha-icon>
+                  <button class="pill-btn preset-step-btn" @click=${() => this._adjustNumberEntity(coolEntityId, -1)} aria-label="Decrease ${label} cool"><ha-ripple></ha-ripple>-</button>
+                  <span class="pill-value" style="font-size:0.98rem; font-weight:700; min-width:28px; text-align:center; color:var(--primary-text-color);">${Math.round(parseFloat(coolObj.state))}°</span>
+                  <button class="pill-btn preset-step-btn" @click=${() => this._adjustNumberEntity(coolEntityId, 1)} aria-label="Increase ${label} cool"><ha-ripple></ha-ripple>+</button>
                 </div>
               `
             : ""}
@@ -7401,13 +7401,49 @@ class PassableHvacCard extends LitElement {
         flex-shrink: 0;
         transition: background var(--m3-effects-fast), opacity var(--m3-effects-fast), border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
       }
-      .pill-btn.compact-step {
+      .pill-btn.compact-step,
+      .pill-btn.preset-step-btn {
         width: 32px;
         height: 32px;
         min-width: 32px;
         min-height: 32px;
         padding: 0;
-        font-size: 1rem;
+        font-size: 1.05rem;
+      }
+      .preset-setpoint-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 6px 0;
+        border-bottom: 1px solid color-mix(in srgb, var(--m3-outline-variant) 35%, transparent);
+      }
+      .preset-setpoint-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+      .preset-setpoint-label {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--m3-on-surface);
+      }
+      .preset-setpoint-controls {
+        display: grid;
+        gap: 8px;
+        width: 100%;
+      }
+      .preset-setpoint-controls.two-col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .preset-setpoint-controls.one-col {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .step-controller-pill.preset-stepper {
+        width: 100%;
+        min-width: 0;
+        padding: 2px 6px;
+        gap: 4px;
+        justify-content: space-between;
+        box-sizing: border-box;
       }
       .pill-btn:hover { opacity: 1; background: var(--m3-state-hover); }
       .pill-btn:active { border-radius: var(--m3-radius-sm); transform: scale(0.92); }
