@@ -5,6 +5,17 @@ All notable changes to **Passable HVAC Card** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-01
+
+### Added
+- **Material 3 Expressive (M3E) Design System**: Tailored full compatibility with Nerwyn's Material You Theme (`v5.0+`) and Material You Utilities using `--md-sys-color-surface-container*` tonal hierarchy (eliminating `--secondary-background-color` over-tinting), `--md-sys-typescale-*` typography with `tabular-nums`, and harmonized semantic climate colors (`color-mix` containers that respond to Material You semantic harmonization).
+- **Expressive Spring Motion & Shape Morphing**: Adopted `--md-sys-motion-expressive-spatial-*` and `--md-sys-motion-expressive-effects-*` curves, corner-radius morphing on button/pill/stepper press and active HVAC zone icon states, connected M3E tab/segmented groups, `:focus-visible` accessibility rings (`--wa-focus-ring`), and expanded `prefers-reduced-motion` support.
+- **HA Sections Grid Support & Resilient Lit Extraction**: Added `getGridOptions()` for modern Sections dashboards and a 4-element fallback chain for Lit prototype extraction.
+
+### Changed
+- **Unified M3 Dialog Headers**: Standardized the close (`X`) button to the leading/left side (`40×40px` tonal-hover/press-morph circular icon button) across both the **Zone Controls** modal and the **HVAC & Climate Stats** modal.
+- **Touch Targets & Light/Dark Polish**: Upgraded modal close (`40×40px`), header/toolbar circle (`34–36px`), and temperature stepper (`38×38px` / `30×30px`) touch targets, and replaced hardcoded dark-mode colors in the card and visual editor with theme-adaptive Material 3 tokens.
+
 ## [1.4.2] - 2026-11-23
 
 ### Fixed

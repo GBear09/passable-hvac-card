@@ -1,6 +1,6 @@
 /**
  * Passable HVAC Card
- * Version: 1.4.2
+ * Version: 1.5.0
  * GitHub: https://github.com/GBear09/passable-hvac-card
  *
  * Dynamic Multi-System HVAC, Heat Pump, and Comfort Control Custom Card for Home Assistant.
@@ -8,7 +8,7 @@
  * dedicated multi-room climate & runtime statistics popup, and air filter maintenance tracking.
  */
 
-const CARD_VERSION = "1.4.2";
+const CARD_VERSION = "1.5.0";
 
 const HVAC_ROOM_PALETTE = [
   "#38bdf8",
@@ -26,7 +26,10 @@ const HVAC_ROOM_PALETTE = [
 ];
 
 const LitElement = Object.getPrototypeOf(
-  customElements.get("hui-entities-card")
+  customElements.get("ha-panel-lovelace") ||
+    customElements.get("hui-entities-card") ||
+    customElements.get("hui-masonry-view") ||
+    customElements.get("hc-main")
 );
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
@@ -398,6 +401,15 @@ class PassableHvacCard extends LitElement {
   getCardSize() {
     const systems = this.config.systems || this.config.hvac_systems || [1, 2];
     return Math.max(3, systems.length * 2);
+  }
+
+  getGridOptions() {
+    return {
+      columns: 12,
+      min_columns: 6,
+      rows: "auto",
+      min_rows: 2,
+    };
   }
 
   _fireHaptic(type = "light") {
@@ -4246,7 +4258,7 @@ class PassableHvacCard extends LitElement {
         >
           <div class="drag-handle"></div>
           <div class="popup-header">
-            <button class="close-button" @click=${() => this._closeHvacModal()}>
+            <button type="button" class="close-button" @click=${() => this._closeHvacModal()} aria-label="Close" title="Close">
               <ha-icon icon="mdi:close"></ha-icon>
             </button>
             <h3>${unitTitle} Controls</h3>
@@ -5817,6 +5829,15 @@ class PassableHvacCard extends LitElement {
 
           <div class="popup-header">
             <div class="popup-header-left">
+              <button
+                type="button"
+                class="close-button"
+                @click=${() => this._closeStatsModal()}
+                aria-label="Close"
+                title="Close"
+              >
+                <ha-icon icon="mdi:close"></ha-icon>
+              </button>
               <div class="hvac-stats-icon-box">
                 <ha-icon icon="mdi:chart-line" style="--mdc-icon-size:20px;"></ha-icon>
               </div>
@@ -5886,15 +5907,6 @@ class PassableHvacCard extends LitElement {
                 aria-label="Switch to HVAC Controls"
               >
                 <ha-icon icon="mdi:tune-variant" style="--mdc-icon-size:16px;"></ha-icon>
-              </button>
-
-              <button
-                type="button"
-                class="close-button"
-                @click=${() => this._closeStatsModal()}
-                aria-label="Close"
-              >
-                <ha-icon icon="mdi:close"></ha-icon>
               </button>
             </div>
           </div>
@@ -6046,47 +6058,114 @@ class PassableHvacCard extends LitElement {
 
   static get styles() {
     return css`
+      :host {
+        display: block;
+        font-family: var(--ha-font-family-body, var(--font-family, inherit));
+
+        /* Material 3 Expressive Surface Hierarchy (Nerwyn Material You v5 + HA fallbacks) */
+        --m3-surface-low: var(--md-sys-color-surface-container-low, var(--card-background-color, #fff));
+        --m3-surface: var(--md-sys-color-surface-container, rgba(128, 128, 128, 0.08));
+        --m3-surface-high: var(--md-sys-color-surface-container-high, rgba(128, 128, 128, 0.12));
+        --m3-surface-highest: var(--md-sys-color-surface-container-highest, rgba(128, 128, 128, 0.16));
+        --m3-on-surface: var(--md-sys-color-on-surface, var(--primary-text-color));
+        --m3-on-surface-variant: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
+        --m3-outline-variant: var(--md-sys-color-outline-variant, var(--divider-color, rgba(128, 128, 128, 0.22)));
+
+        /* Material 3 Accent Roles */
+        --m3-primary: var(--md-sys-color-primary, var(--primary-color, #03a9f4));
+        --m3-on-primary: var(--md-sys-color-on-primary, var(--text-primary-color, #fff));
+        --m3-primary-container: var(--md-sys-color-primary-container, color-mix(in srgb, var(--m3-primary) 18%, transparent));
+        --m3-on-primary-container: var(--md-sys-color-on-primary-container, var(--m3-primary));
+        --m3-secondary-container: var(--md-sys-color-secondary-container, color-mix(in srgb, var(--m3-primary) 14%, var(--m3-surface-high)));
+        --m3-on-secondary-container: var(--md-sys-color-on-secondary-container, var(--m3-on-surface));
+        --m3-tertiary: var(--md-sys-color-tertiary, #9333ea);
+        --m3-tertiary-container: var(--md-sys-color-tertiary-container, color-mix(in srgb, var(--m3-tertiary) 18%, transparent));
+        --m3-on-tertiary-container: var(--md-sys-color-on-tertiary-container, var(--m3-tertiary));
+        --m3-error: var(--md-sys-color-error, var(--error-color, #dc2626));
+        --m3-error-container: var(--md-sys-color-error-container, color-mix(in srgb, var(--m3-error) 18%, transparent));
+        --m3-on-error-container: var(--md-sys-color-on-error-container, var(--m3-error));
+
+        /* Harmonized Semantic Climate Colors */
+        --m3-heat: var(--state-climate-heat-color, var(--deep-orange-color, var(--warning-color, #ea580c)));
+        --m3-cool: var(--state-climate-cool-color, var(--info-color, #0284c7));
+        --m3-good: var(--success-color, #16a34a);
+        --m3-warn: var(--warning-color, #d97706);
+        --m3-danger: var(--error-color, #dc2626);
+
+        /* Material 3 Expressive Shape Scale */
+        --m3-radius-card: var(--ha-card-border-radius, var(--md-sys-shape-corner-extra-large, 28px));
+        --m3-radius-inner: clamp(16px, calc(var(--ha-card-border-radius, 28px) - 8px), 20px);
+        --m3-radius-lg: var(--md-sys-shape-corner-large, 16px);
+        --m3-radius-md: var(--md-sys-shape-corner-medium, 12px);
+        --m3-radius-sm: var(--md-sys-shape-corner-small, 8px);
+        --m3-radius-full: var(--md-sys-shape-corner-full, 9999px);
+
+        /* Material 3 Expressive Spring Motion */
+        --m3-spatial-fast: var(--md-sys-motion-expressive-spatial-fast, 350ms cubic-bezier(0.42, 1.67, 0.21, 0.90));
+        --m3-spatial-default: var(--md-sys-motion-expressive-spatial-default, 500ms cubic-bezier(0.38, 1.21, 0.22, 1.00));
+        --m3-effects-fast: var(--md-sys-motion-expressive-effects-fast, 150ms cubic-bezier(0.31, 0.94, 0.34, 1.00));
+        --m3-effects-default: var(--md-sys-motion-expressive-effects-default, 200ms cubic-bezier(0.34, 0.80, 0.34, 1.00));
+
+        /* State Layers & Focus */
+        --m3-state-hover: color-mix(in srgb, var(--m3-on-surface) 8%, transparent);
+        --m3-state-press: color-mix(in srgb, var(--m3-on-surface) 12%, transparent);
+        --m3-focus-ring: var(--wa-focus-ring, 3px solid var(--md-sys-color-secondary, var(--m3-primary)));
+      }
+
+      button:focus-visible,
+      .hvac-unit-card:focus-visible,
+      .hvac-summary-strip:focus-visible,
+      .passable-accordion-header:focus-visible,
+      .stats-balance-row:focus-visible {
+        outline: var(--m3-focus-ring);
+        outline-offset: 2px;
+      }
+
       ha-card {
-        border-radius: var(--ha-card-border-radius, 12px);
-        background: var(--ha-card-background, #fff);
-        box-shadow: var(--ha-card-box-shadow, 0 2px 4px rgba(0, 0, 0, 0.1));
+        border-radius: var(--m3-radius-card);
+        background: var(--ha-card-background, var(--m3-surface-low));
+        box-shadow: var(--ha-card-box-shadow, var(--md-sys-elevation-level1, 0 2px 4px rgba(0, 0, 0, 0.1)));
         overflow: hidden;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
       }
 
       /* HEADER */
       .header {
-        padding: 16px 16px 0;
+        padding: 16px 16px 14px;
         display: flex;
         flex-direction: column;
-        border-bottom: 1px solid var(--divider-color, #e0e0e0);
-        padding-bottom: 16px;
-        margin-bottom: 16px;
+        border-bottom: 1px solid var(--m3-outline-variant);
+        margin-bottom: 14px;
         flex-shrink: 0;
         gap: 4px;
       }
       .title {
-        font-size: 24px;
-        font-weight: 500;
+        font-family: var(--ha-font-family-heading, var(--font-family, inherit));
+        font-size: var(--md-sys-typescale-emphasized-headline-small-size, 22px);
+        font-weight: var(--md-sys-typescale-emphasized-headline-small-weight, 600);
+        line-height: var(--md-sys-typescale-headline-small-line-height, 28px);
+        letter-spacing: var(--md-sys-typescale-headline-small-tracking, -0.01em);
         margin: 0;
-        letter-spacing: -0.01em;
         display: flex;
         align-items: center;
         width: 100%;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        color: var(--m3-on-surface);
       }
       .header-subtitle-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
         width: 100%;
-        margin-top: 4px;
+        margin-top: 2px;
       }
       .subtitle {
-        color: var(--secondary-text-color, #757575);
-        font-size: 14px;
+        color: var(--m3-on-surface-variant);
+        font-size: var(--md-sys-typescale-body-medium-size, 14px);
+        line-height: var(--md-sys-typescale-body-medium-line-height, 20px);
+        font-weight: var(--md-sys-typescale-body-medium-weight, 400);
         margin: 0;
         white-space: nowrap;
         overflow: hidden;
@@ -6094,7 +6173,7 @@ class PassableHvacCard extends LitElement {
       }
 
       .card-content {
-        padding: 10px 12px;
+        padding: 10px 12px 12px;
         container-type: inline-size;
       }
       .card-content.no-header {
@@ -6110,28 +6189,32 @@ class PassableHvacCard extends LitElement {
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding: 7px 12px;
+        padding: 8px 12px;
         margin-bottom: 8px;
-        border-radius: max(12px, calc(var(--ha-card-border-radius, 20px) - 8px));
+        border-radius: var(--m3-radius-inner);
         font-size: 13.5px;
         font-weight: 600;
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.10));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.16));
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
         cursor: pointer;
-        transition: all 0.2s ease;
-        min-height: 36px;
+        transition: background var(--m3-effects-default), border-color var(--m3-effects-fast), transform var(--m3-spatial-fast);
+        min-height: 40px;
         box-sizing: border-box;
       }
       .hvac-summary-strip:hover {
-        border-color: rgba(var(--rgb-primary-color, 3, 169, 244), 0.35);
+        background: color-mix(in srgb, var(--m3-surface) 92%, var(--m3-on-surface));
+        border-color: color-mix(in srgb, var(--m3-primary) 42%, transparent);
+      }
+      .hvac-summary-strip:active {
+        transform: scale(0.99);
       }
       .hvac-summary-strip.open {
-        background: rgba(34, 197, 94, 0.08);
-        border-color: rgba(34, 197, 94, 0.28);
+        background: color-mix(in srgb, var(--m3-good) 12%, var(--m3-surface));
+        border-color: color-mix(in srgb, var(--m3-good) 32%, transparent);
       }
       .hvac-summary-strip.close {
-        background: rgba(245, 158, 11, 0.08);
-        border-color: rgba(245, 158, 11, 0.28);
+        background: color-mix(in srgb, var(--m3-warn) 12%, var(--m3-surface));
+        border-color: color-mix(in srgb, var(--m3-warn) 32%, transparent);
       }
       .summary-strip-left {
         display: flex;
@@ -6151,16 +6234,22 @@ class PassableHvacCard extends LitElement {
       .summary-status-dot {
         width: 8px;
         height: 8px;
-        border-radius: 50%;
+        border-radius: var(--m3-radius-full);
         flex-shrink: 0;
-        background: #0284c7;
+        background: var(--m3-cool);
       }
-      .summary-status-dot.open { background: #22c55e; box-shadow: 0 0 6px rgba(34, 197, 94, 0.55); }
-      .summary-status-dot.close { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.55); }
+      .summary-status-dot.open {
+        background: var(--m3-good);
+        box-shadow: 0 0 6px color-mix(in srgb, var(--m3-good) 55%, transparent);
+      }
+      .summary-status-dot.close {
+        background: var(--m3-warn);
+        box-shadow: 0 0 6px color-mix(in srgb, var(--m3-warn) 55%, transparent);
+      }
       .summary-win-label {
         font-size: 13.5px;
         font-weight: 700;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
         overflow: hidden;
         text-overflow: ellipsis;
       }
@@ -6170,46 +6259,64 @@ class PassableHvacCard extends LitElement {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         font-size: 13px;
         font-weight: 600;
+        font-variant-numeric: tabular-nums;
       }
       .summary-profile-pill ha-icon,
       .summary-metric ha-icon {
         --mdc-icon-size: 15px;
       }
       .summary-metric.power-active {
-        color: #d97706;
+        color: var(--m3-warn);
         font-weight: 700;
       }
       .summary-alert-dot {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
+        width: 22px;
+        height: 22px;
+        border-radius: var(--m3-radius-full);
         flex-shrink: 0;
       }
       .summary-alert-dot ha-icon { --mdc-icon-size: 14px; }
-      .summary-alert-dot.heat { background: rgba(245, 158, 11, 0.2); color: #d97706; }
-      .summary-alert-dot.open { background: rgba(14, 165, 233, 0.2); color: #0284c7; }
+      .summary-alert-dot.heat {
+        background: color-mix(in srgb, var(--m3-warn) 18%, transparent);
+        color: var(--m3-warn);
+      }
+      .summary-alert-dot.open {
+        background: color-mix(in srgb, var(--m3-cool) 18%, transparent);
+        color: var(--m3-cool);
+      }
       .icon-circle-btn {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
+        width: 34px;
+        height: 34px;
+        border-radius: var(--m3-radius-full);
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: var(--card-background-color, rgba(128, 128, 128, 0.10));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.20));
-        color: var(--primary-text-color);
+        background: var(--m3-surface-highest);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
+        color: var(--m3-on-surface);
         cursor: pointer;
         flex-shrink: 0;
-        transition: border-color 0.15s ease;
+        padding: 0;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast), border-color var(--m3-effects-fast);
+      }
+      .popup-header .icon-circle-btn {
+        width: 36px;
+        height: 36px;
       }
       .icon-circle-btn:hover {
-        border-color: var(--primary-color, #03a9f4);
+        background: var(--m3-secondary-container);
+        color: var(--m3-on-secondary-container);
+        border-color: color-mix(in srgb, var(--m3-primary) 45%, transparent);
+      }
+      .icon-circle-btn:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.92);
       }
       .icon-circle-btn.spinning ha-icon {
         animation: statsSpin 0.9s linear infinite;
@@ -6237,20 +6344,23 @@ class PassableHvacCard extends LitElement {
 
       .hvac-grid { display: flex; flex-direction: column; gap: 8px; }
       .hvac-unit-card {
-        background: var(--secondary-background-color, rgba(128,128,128,0.10));
-        border-radius: max(12px, calc(var(--ha-card-border-radius, 20px) - 8px));
-        padding: 10px 12px;
+        background: var(--m3-surface);
+        border-radius: var(--m3-radius-inner);
+        padding: 11px 12px;
         display: flex;
         flex-direction: column;
         gap: 6px;
-        border: 1px solid var(--divider-color, rgba(128,128,128,0.14));
-        transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        transition: background var(--m3-effects-default), border-color var(--m3-effects-fast), box-shadow var(--m3-effects-default), transform var(--m3-spatial-fast);
         cursor: pointer;
       }
       .hvac-unit-card:hover {
-        background: var(--secondary-background-color, rgba(128,128,128,0.16));
-        border-color: rgba(var(--rgb-primary-color, 3, 169, 244), 0.35);
-        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.10);
+        background: color-mix(in srgb, var(--m3-surface) 92%, var(--m3-on-surface));
+        border-color: color-mix(in srgb, var(--m3-primary) 40%, transparent);
+        box-shadow: var(--md-sys-elevation-level1, 0 3px 10px rgba(0, 0, 0, 0.10));
+      }
+      .hvac-unit-card:active {
+        transform: scale(0.99);
       }
 
       /* Zone Header: Icon + 2-Line Title/Subtitle + Right Primary Readout */
@@ -6271,53 +6381,56 @@ class PassableHvacCard extends LitElement {
         overflow: hidden;
       }
       .hvac-zone-icon-wrap {
-        width: 40px;
-        height: 40px;
-        border-radius: 11px;
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
         position: relative;
-        background: rgba(128, 128, 128, 0.14);
-        color: var(--secondary-text-color);
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.16));
-        transition: all 0.25s ease;
+        background: var(--m3-surface-high);
+        color: var(--m3-on-surface-variant);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-default), color var(--m3-effects-default), border-color var(--m3-effects-default), box-shadow var(--m3-effects-default);
       }
       .hvac-zone-icon-wrap ha-icon {
         --mdc-icon-size: 21px;
       }
       .hvac-zone-icon-wrap.active-heat {
-        background: rgba(234, 88, 12, 0.22);
-        color: #ea580c;
-        border-color: rgba(234, 88, 12, 0.45);
-        box-shadow: 0 0 10px rgba(234, 88, 12, 0.24);
+        border-radius: var(--m3-radius-full);
+        background: color-mix(in srgb, var(--m3-heat) 20%, transparent);
+        color: var(--m3-heat);
+        border-color: color-mix(in srgb, var(--m3-heat) 45%, transparent);
+        box-shadow: 0 0 10px color-mix(in srgb, var(--m3-heat) 24%, transparent);
       }
       .hvac-zone-icon-wrap.idle-heat {
-        background: rgba(234, 88, 12, 0.12);
-        color: #ea580c;
-        border-color: rgba(234, 88, 12, 0.25);
+        background: color-mix(in srgb, var(--m3-heat) 12%, transparent);
+        color: var(--m3-heat);
+        border-color: color-mix(in srgb, var(--m3-heat) 28%, transparent);
       }
       .hvac-zone-icon-wrap.active-cool {
-        background: rgba(2, 132, 199, 0.22);
-        color: #0284c7;
-        border-color: rgba(2, 132, 199, 0.45);
-        box-shadow: 0 0 10px rgba(2, 132, 199, 0.24);
+        border-radius: var(--m3-radius-full);
+        background: color-mix(in srgb, var(--m3-cool) 20%, transparent);
+        color: var(--m3-cool);
+        border-color: color-mix(in srgb, var(--m3-cool) 45%, transparent);
+        box-shadow: 0 0 10px color-mix(in srgb, var(--m3-cool) 24%, transparent);
       }
       .hvac-zone-icon-wrap.idle-cool {
-        background: rgba(2, 132, 199, 0.12);
-        color: #0284c7;
-        border-color: rgba(2, 132, 199, 0.25);
+        background: color-mix(in srgb, var(--m3-cool) 12%, transparent);
+        color: var(--m3-cool);
+        border-color: color-mix(in srgb, var(--m3-cool) 28%, transparent);
       }
       .hvac-zone-icon-wrap.active-fan {
-        background: rgba(22, 163, 74, 0.22);
-        color: #16a34a;
-        border-color: rgba(22, 163, 74, 0.45);
+        border-radius: var(--m3-radius-full);
+        background: color-mix(in srgb, var(--m3-good) 20%, transparent);
+        color: var(--m3-good);
+        border-color: color-mix(in srgb, var(--m3-good) 45%, transparent);
       }
       .hvac-zone-icon-wrap.idle-auto {
-        background: rgba(168, 85, 247, 0.15);
-        color: #9333ea;
-        border-color: rgba(168, 85, 247, 0.3);
+        background: var(--m3-tertiary-container);
+        color: var(--m3-on-tertiary-container);
+        border-color: color-mix(in srgb, var(--m3-tertiary) 30%, transparent);
       }
 
       .hvac-zone-title-wrap {
@@ -6336,9 +6449,10 @@ class PassableHvacCard extends LitElement {
         overflow: hidden;
       }
       .hvac-zone-title {
-        font-size: 16px;
-        font-weight: 700;
-        color: var(--primary-text-color);
+        font-family: var(--ha-font-family-heading, var(--font-family, inherit));
+        font-size: var(--md-sys-typescale-emphasized-title-medium-size, 16px);
+        font-weight: var(--md-sys-typescale-emphasized-title-medium-weight, 700);
+        color: var(--m3-on-surface);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -6350,7 +6464,7 @@ class PassableHvacCard extends LitElement {
         display: inline-flex;
         align-items: center;
         padding: 2px 8px;
-        border-radius: 999px;
+        border-radius: var(--m3-radius-full);
         font-size: 12px;
         font-weight: 700;
         line-height: 1.3;
@@ -6358,24 +6472,24 @@ class PassableHvacCard extends LitElement {
         flex-shrink: 0;
       }
       .zone-inline-chip.info {
-        background: rgba(14, 165, 233, 0.16);
-        color: #0284c7;
-        border: 1px solid rgba(14, 165, 233, 0.28);
+        background: color-mix(in srgb, var(--m3-cool) 16%, transparent);
+        color: var(--m3-cool);
+        border: 1px solid color-mix(in srgb, var(--m3-cool) 28%, transparent);
       }
       .zone-inline-chip.warning {
-        background: rgba(245, 158, 11, 0.16);
-        color: #d97706;
-        border: 1px solid rgba(245, 158, 11, 0.30);
+        background: color-mix(in srgb, var(--m3-warn) 16%, transparent);
+        color: var(--m3-warn);
+        border: 1px solid color-mix(in srgb, var(--m3-warn) 30%, transparent);
       }
       .zone-inline-chip.danger {
-        background: rgba(239, 68, 68, 0.16);
-        color: #dc2626;
-        border: 1px solid rgba(239, 68, 68, 0.30);
+        background: var(--m3-error-container);
+        color: var(--m3-on-error-container);
+        border: 1px solid color-mix(in srgb, var(--m3-danger) 30%, transparent);
       }
       .zone-inline-chip.neutral {
-        background: rgba(128, 128, 128, 0.16);
-        color: var(--secondary-text-color);
-        border: 1px solid rgba(128, 128, 128, 0.24);
+        background: var(--m3-surface-highest);
+        color: var(--m3-on-surface-variant);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 60%, transparent);
       }
       .zone-inline-chip.clickable { cursor: pointer; }
 
@@ -6385,7 +6499,7 @@ class PassableHvacCard extends LitElement {
         gap: 6px;
         font-size: 13.5px;
         font-weight: 600;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -6405,14 +6519,14 @@ class PassableHvacCard extends LitElement {
         --mdc-icon-size: 15px;
         flex-shrink: 0;
       }
-      .hvac-mode-inline.active-heat { color: #ea580c; font-weight: 700; }
-      .hvac-mode-inline.idle-heat { color: #d97706; }
-      .hvac-mode-inline.active-cool { color: #0284c7; font-weight: 700; }
-      .hvac-mode-inline.idle-cool { color: #0284c7; }
-      .hvac-mode-inline.active-fan { color: #16a34a; font-weight: 700; }
+      .hvac-mode-inline.active-heat { color: var(--m3-heat); font-weight: 700; }
+      .hvac-mode-inline.idle-heat { color: var(--m3-warn); }
+      .hvac-mode-inline.active-cool { color: var(--m3-cool); font-weight: 700; }
+      .hvac-mode-inline.idle-cool { color: var(--m3-cool); }
+      .hvac-mode-inline.active-fan { color: var(--m3-good); font-weight: 700; }
       .inline-fan-icon {
         --mdc-icon-size: 14px;
-        color: #16a34a;
+        color: var(--m3-good);
         flex-shrink: 0;
       }
       .hvac-subtitle-dot { opacity: 0.4; flex-shrink: 0; }
@@ -6420,28 +6534,39 @@ class PassableHvacCard extends LitElement {
         display: inline-flex;
         align-items: center;
         gap: 3px;
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: var(--card-background-color, rgba(128, 128, 128, 0.12));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.2));
-        color: var(--primary-text-color);
+        padding: 3px 9px;
+        min-height: 26px;
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-surface-high);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        color: var(--m3-on-surface);
         font-family: inherit;
         font-size: 12.5px;
         font-weight: 700;
         line-height: 1.3;
+        font-variant-numeric: tabular-nums;
         cursor: pointer;
         white-space: nowrap;
         flex-shrink: 0;
-        transition: all 0.15s ease;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), border-color var(--m3-effects-fast);
       }
       .hvac-inline-range-btn ha-icon {
         --mdc-icon-size: 14px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .hvac-inline-range-btn:hover,
       .hvac-inline-range-btn.open {
-        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.14);
-        border-color: rgba(var(--rgb-primary-color, 3, 169, 244), 0.35);
+        background: var(--m3-secondary-container);
+        color: var(--m3-on-secondary-container);
+        border-color: color-mix(in srgb, var(--m3-primary) 40%, transparent);
+      }
+      .hvac-inline-range-btn:hover ha-icon,
+      .hvac-inline-range-btn.open ha-icon {
+        color: var(--m3-on-secondary-container);
+      }
+      .hvac-inline-range-btn:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.95);
       }
 
       /* Right Primary Readout: Big 0.1°F Temp + Set & Humidity Subline */
@@ -6457,8 +6582,9 @@ class PassableHvacCard extends LitElement {
         font-size: 26px;
         font-weight: 800;
         line-height: 1;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
         letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
       }
       .hvac-zone-target-row {
         display: flex;
@@ -6467,11 +6593,12 @@ class PassableHvacCard extends LitElement {
         gap: 5px;
         font-size: 13.5px;
         font-weight: 700;
+        font-variant-numeric: tabular-nums;
         white-space: nowrap;
         margin-top: 3px;
       }
       .hvac-target-val {
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .hvac-target-sep {
         display: inline;
@@ -6479,7 +6606,7 @@ class PassableHvacCard extends LitElement {
       }
       .hvac-humidity-inline {
         display: inline;
-        color: var(--info-color, #0284c7);
+        color: var(--m3-cool);
       }
 
       /* Dynamic Operational & Alert Badges Row */
@@ -6494,8 +6621,8 @@ class PassableHvacCard extends LitElement {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        padding: 2px 8px;
-        border-radius: 999px;
+        padding: 3px 9px;
+        border-radius: var(--m3-radius-full);
         font-size: 0.72rem;
         font-weight: 700;
         line-height: 1.2;
@@ -6506,46 +6633,46 @@ class PassableHvacCard extends LitElement {
         --mdc-icon-size: 13px;
       }
       .passable-badge.badge-humidity {
-        background: rgba(2, 132, 199, 0.15);
-        color: #38bdf8;
-        border-color: rgba(56, 189, 248, 0.3);
+        background: color-mix(in srgb, var(--m3-cool) 15%, transparent);
+        color: var(--m3-cool);
+        border-color: color-mix(in srgb, var(--m3-cool) 30%, transparent);
       }
       .passable-badge.badge-heat, .passable-badge.warning {
-        background: rgba(234, 88, 12, 0.18);
-        color: #fb923c;
-        border-color: rgba(251, 146, 60, 0.35);
+        background: color-mix(in srgb, var(--m3-heat) 16%, transparent);
+        color: var(--m3-heat);
+        border-color: color-mix(in srgb, var(--m3-heat) 32%, transparent);
       }
       .passable-badge.badge-cool, .passable-badge.info {
-        background: rgba(2, 132, 199, 0.18);
-        color: #38bdf8;
-        border-color: rgba(56, 189, 248, 0.35);
+        background: color-mix(in srgb, var(--m3-cool) 16%, transparent);
+        color: var(--m3-cool);
+        border-color: color-mix(in srgb, var(--m3-cool) 32%, transparent);
       }
       .passable-badge.badge-overshoot {
-        background: rgba(245, 158, 11, 0.18);
-        color: #fbbf24;
-        border-color: rgba(251, 191, 36, 0.35);
+        background: color-mix(in srgb, var(--m3-warn) 16%, transparent);
+        color: var(--m3-warn);
+        border-color: color-mix(in srgb, var(--m3-warn) 34%, transparent);
       }
       .passable-badge.badge-fan, .passable-badge.success {
-        background: rgba(22, 163, 74, 0.16);
-        color: #4ade80;
-        border-color: rgba(74, 222, 128, 0.3);
+        background: color-mix(in srgb, var(--m3-good) 15%, transparent);
+        color: var(--m3-good);
+        border-color: color-mix(in srgb, var(--m3-good) 30%, transparent);
       }
       .passable-badge.badge-warning {
-        background: rgba(245, 158, 11, 0.22);
-        color: #f59e0b;
-        border-color: rgba(245, 158, 11, 0.5);
+        background: color-mix(in srgb, var(--m3-warn) 18%, transparent);
+        color: var(--m3-warn);
+        border-color: color-mix(in srgb, var(--m3-warn) 42%, transparent);
         cursor: pointer;
       }
       .passable-badge.badge-danger, .passable-badge.danger {
-        background: rgba(239, 68, 68, 0.22);
-        color: #f87171;
-        border-color: rgba(239, 68, 68, 0.5);
+        background: var(--m3-error-container);
+        color: var(--m3-on-error-container);
+        border-color: color-mix(in srgb, var(--m3-danger) 42%, transparent);
         cursor: pointer;
       }
       .passable-badge.badge-neutral {
-        background: rgba(128, 128, 128, 0.16);
-        color: var(--secondary-text-color);
-        border-color: rgba(255, 255, 255, 0.08);
+        background: var(--m3-surface-high);
+        color: var(--m3-on-surface-variant);
+        border-color: color-mix(in srgb, var(--m3-outline-variant) 60%, transparent);
       }
 
       /* Full-Width Remote Room Sensors Footer Bar & Expandable Mini-Card Grid */
@@ -6554,26 +6681,26 @@ class PassableHvacCard extends LitElement {
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        padding: 5px 8px;
+        padding: 6px 10px;
         margin-top: 1px;
-        border-radius: 8px;
+        border-radius: var(--m3-radius-md);
         font-size: 0.74rem;
-        background: var(--card-background-color, rgba(128, 128, 128, 0.08));
-        border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.07));
-        color: var(--secondary-text-color);
+        background: var(--m3-surface-high);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
+        color: var(--m3-on-surface-variant);
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: background var(--m3-effects-fast), border-color var(--m3-effects-fast), color var(--m3-effects-fast);
         user-select: none;
       }
       .hvac-sensor-expand-bar:hover {
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.2));
-        border-color: rgba(var(--rgb-primary-color, 3, 169, 244), 0.35);
-        color: var(--primary-text-color);
+        background: var(--m3-surface-highest);
+        border-color: color-mix(in srgb, var(--m3-primary) 35%, transparent);
+        color: var(--m3-on-surface);
       }
       .hvac-sensor-expand-bar.open {
-        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.10);
-        border-color: rgba(var(--rgb-primary-color, 3, 169, 244), 0.30);
-        color: var(--primary-text-color);
+        background: var(--m3-secondary-container);
+        border-color: color-mix(in srgb, var(--m3-primary) 35%, transparent);
+        color: var(--m3-on-secondary-container);
       }
       .sensor-bar-left {
         display: flex;
@@ -6589,20 +6716,21 @@ class PassableHvacCard extends LitElement {
       }
       .sensor-summary-icon {
         --mdc-icon-size: 14px;
-        color: var(--primary-color, #03a9f4);
+        color: var(--m3-primary);
       }
       .sensor-summary-label {
         font-weight: 600;
-        color: var(--secondary-text-color);
+        color: inherit;
       }
       .sensor-summary-range {
         font-weight: 800;
         font-size: 0.78rem;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
+        font-variant-numeric: tabular-nums;
       }
       .sensor-summary-chevron {
         --mdc-icon-size: 15px;
-        color: var(--secondary-text-color);
+        color: inherit;
       }
 
       .hvac-sensor-tray-grid {
@@ -6611,9 +6739,9 @@ class PassableHvacCard extends LitElement {
         gap: 6px;
         margin-top: 5px;
         padding-top: 6px;
-        border-top: 1px dashed var(--divider-color, rgba(128, 128, 128, 0.22));
+        border-top: 1px dashed var(--m3-outline-variant);
         width: 100%;
-        animation: slideDown 0.18s ease-out forwards;
+        animation: slideDown var(--m3-spatial-fast) forwards;
       }
       @media (max-width: 340px) {
         .hvac-sensor-tray-grid {
@@ -6621,7 +6749,7 @@ class PassableHvacCard extends LitElement {
         }
       }
       @keyframes slideDown {
-        from { opacity: 0; transform: translateY(-3px); }
+        from { opacity: 0; transform: translateY(-4px); }
         to { opacity: 1; transform: translateY(0); }
       }
       .hvac-room-mini-card {
@@ -6629,21 +6757,24 @@ class PassableHvacCard extends LitElement {
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        padding: 6px 9px;
-        border-radius: 8px;
-        background: var(--card-background-color, rgba(128, 128, 128, 0.08));
-        border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.06));
+        padding: 7px 9px;
+        border-radius: var(--m3-radius-md);
+        background: var(--m3-surface-high);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 45%, transparent);
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: background var(--m3-effects-fast), border-color var(--m3-effects-fast), transform var(--m3-spatial-fast);
         user-select: none;
       }
       .hvac-room-mini-card:hover {
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.22));
-        border-color: var(--primary-color);
+        background: var(--m3-surface-highest);
+        border-color: var(--m3-primary);
+      }
+      .hvac-room-mini-card:active {
+        transform: scale(0.97);
       }
       .hvac-room-mini-card.active {
-        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.10);
-        border-color: rgba(var(--rgb-primary-color, 3, 169, 244), 0.30);
+        background: var(--m3-secondary-container);
+        border-color: color-mix(in srgb, var(--m3-primary) 38%, transparent);
       }
       .room-mini-top {
         display: flex;
@@ -6654,8 +6785,8 @@ class PassableHvacCard extends LitElement {
       .room-mini-dot {
         width: 7px;
         height: 7px;
-        border-radius: 50%;
-        background: var(--success-color, #22c55e);
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-good);
         flex-shrink: 0;
       }
       .room-mini-dot.standby {
@@ -6665,7 +6796,7 @@ class PassableHvacCard extends LitElement {
       .room-mini-name {
         font-size: 13px;
         font-weight: 600;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -6673,15 +6804,16 @@ class PassableHvacCard extends LitElement {
       .room-mini-temp {
         font-size: 13.5px;
         font-weight: 800;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
+        font-variant-numeric: tabular-nums;
         flex-shrink: 0;
       }
 
       /* PASSABLE MODAL COMMAND CENTER STYLES */
       .passable-section-card {
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.08));
-        border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.08));
-        border-radius: 16px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-lg);
         padding: 14px;
         flex-shrink: 0;
         box-sizing: border-box;
@@ -6693,11 +6825,11 @@ class PassableHvacCard extends LitElement {
         margin-bottom: 10px;
       }
       .passable-section-title {
-        font-size: 0.78rem;
+        font-size: var(--md-sys-typescale-label-medium-size, 0.78rem);
         font-weight: 800;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
         display: flex;
         align-items: center;
         gap: 6px;
@@ -6705,10 +6837,10 @@ class PassableHvacCard extends LitElement {
       .passable-count-pill {
         font-size: 0.68rem;
         font-weight: 700;
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: rgba(3, 169, 244, 0.15);
-        color: var(--primary-color, #38bdf8);
+        padding: 2px 9px;
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-primary-container);
+        color: var(--m3-on-primary-container);
       }
 
       /* Hero Setpoint Banner inside Modal */
@@ -6719,7 +6851,7 @@ class PassableHvacCard extends LitElement {
         gap: 12px;
         padding-bottom: 12px;
         margin-bottom: 12px;
-        border-bottom: 1px solid var(--divider-color, rgba(255, 255, 255, 0.08));
+        border-bottom: 1px solid var(--m3-outline-variant);
       }
       .hero-current-col {
         display: flex;
@@ -6731,7 +6863,7 @@ class PassableHvacCard extends LitElement {
         font-weight: 800;
         letter-spacing: 0.05em;
         text-transform: uppercase;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .hero-current-val-row {
         display: flex;
@@ -6742,8 +6874,9 @@ class PassableHvacCard extends LitElement {
         font-size: 2.3rem;
         font-weight: 800;
         line-height: 1;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
         letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
       }
       .hero-current-hum {
         display: inline-flex;
@@ -6751,7 +6884,8 @@ class PassableHvacCard extends LitElement {
         gap: 2px;
         font-size: 0.88rem;
         font-weight: 700;
-        color: var(--info-color, #38bdf8);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-cool);
       }
       .hero-current-hum ha-icon {
         --mdc-icon-size: 15px;
@@ -6772,19 +6906,19 @@ class PassableHvacCard extends LitElement {
         display: flex;
         align-items: center;
         gap: 8px;
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.12));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.2));
-        border-radius: 14px;
+        background: var(--m3-surface-high);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 60%, transparent);
+        border-radius: var(--m3-radius-full);
         padding: 5px 8px;
       }
       .hero-stepper-pill.compact-dual {
         gap: 5px;
-        padding: 3px 6px;
-        border-radius: 10px;
+        padding: 4px 6px;
+        border-radius: var(--m3-radius-full);
       }
       .hero-stepper-pill.compact-dual .hero-step-btn {
-        width: 26px;
-        height: 26px;
+        width: 30px;
+        height: 30px;
         font-size: 1rem;
       }
       .hero-stepper-pill.compact-dual .hero-step-val {
@@ -6792,29 +6926,33 @@ class PassableHvacCard extends LitElement {
         min-width: 34px;
       }
       .hero-step-btn {
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: var(--secondary-background-color, rgba(255, 255, 255, 0.08));
-        color: var(--primary-text-color);
+        width: 38px;
+        height: 38px;
+        border-radius: var(--m3-radius-full);
+        border: none;
+        background: var(--m3-secondary-container);
+        color: var(--m3-on-secondary-container);
         font-size: 1.25rem;
         font-weight: 700;
         cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: all 0.15s ease;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast);
       }
       .hero-step-btn:hover {
-        background: var(--primary-color, #3b82f6);
-        color: #ffffff;
-        border-color: var(--primary-color, #3b82f6);
+        background: var(--m3-primary);
+        color: var(--m3-on-primary);
+      }
+      .hero-step-btn:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.92);
       }
       .hero-step-val {
         font-size: 1.35rem;
         font-weight: 800;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
+        font-variant-numeric: tabular-nums;
         min-width: 54px;
         text-align: center;
       }
@@ -6829,7 +6967,7 @@ class PassableHvacCard extends LitElement {
       .passable-group-label {
         font-size: 0.82rem;
         font-weight: 600;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .passable-segmented-row {
         display: flex;
@@ -6840,14 +6978,14 @@ class PassableHvacCard extends LitElement {
 
       /* Collapsible Accordions inside Modal */
       .passable-accordion-card {
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.08));
-        border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.08));
-        border-radius: 16px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-lg);
         overflow: hidden;
-        transition: border-color 0.2s ease;
+        transition: border-color var(--m3-effects-fast);
       }
       .passable-accordion-card.expanded {
-        border-color: rgba(var(--rgb-primary-color, 3, 169, 244), 0.35);
+        border-color: color-mix(in srgb, var(--m3-primary) 42%, transparent);
       }
       .passable-accordion-header {
         display: flex;
@@ -6856,10 +6994,10 @@ class PassableHvacCard extends LitElement {
         padding: 12px 14px;
         cursor: pointer;
         user-select: none;
-        transition: background 0.15s ease;
+        transition: background var(--m3-effects-fast);
       }
       .passable-accordion-header:hover {
-        background: rgba(255, 255, 255, 0.04);
+        background: var(--m3-state-hover);
       }
       .passable-accordion-title {
         display: flex;
@@ -6869,21 +7007,20 @@ class PassableHvacCard extends LitElement {
       .accordion-main-text {
         font-size: 0.88rem;
         font-weight: 700;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
       }
       .accordion-sub-text {
         font-size: 0.72rem;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .accordion-chevron {
         --mdc-icon-size: 20px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .passable-accordion-body {
-        padding: 0 14px 14px 14px;
-        border-top: 1px solid var(--divider-color, rgba(255, 255, 255, 0.06));
-        padding-top: 12px;
-        animation: slideDown 0.18s ease-out forwards;
+        padding: 12px 14px 14px;
+        border-top: 1px solid var(--m3-outline-variant);
+        animation: slideDown var(--m3-spatial-fast) forwards;
       }
 
       /* Passable 3-Column Stat Blocks for Analytics */
@@ -6894,9 +7031,9 @@ class PassableHvacCard extends LitElement {
         margin-bottom: 10px;
       }
       .passable-stat-block {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
+        background: var(--m3-surface-highest);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
+        border-radius: var(--m3-radius-md);
         padding: 8px 10px;
         display: flex;
         flex-direction: column;
@@ -6907,12 +7044,13 @@ class PassableHvacCard extends LitElement {
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .stat-block-val {
         font-size: 1.35rem;
         font-weight: 800;
         line-height: 1.1;
+        font-variant-numeric: tabular-nums;
       }
       .stat-block-val small {
         font-size: 0.8rem;
@@ -6926,23 +7064,26 @@ class PassableHvacCard extends LitElement {
         gap: 8px;
       }
       .hvac-modal-sensor-tile {
-        background: var(--card-background-color, rgba(128, 128, 128, 0.06));
-        border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.08));
-        border-radius: 10px;
+        background: var(--m3-surface-high);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
+        border-radius: var(--m3-radius-md);
         padding: 8px 10px;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: border-color var(--m3-effects-fast), background var(--m3-effects-fast), transform var(--m3-spatial-fast);
         display: flex;
         flex-direction: column;
         gap: 4px;
       }
       .hvac-modal-sensor-tile:hover {
-        border-color: var(--primary-color);
+        border-color: var(--m3-primary);
         transform: translateY(-1px);
       }
+      .hvac-modal-sensor-tile:active {
+        transform: scale(0.97);
+      }
       .hvac-modal-sensor-tile.active {
-        border-color: rgba(var(--rgb-primary-color, 3, 169, 244), 0.4);
-        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.08);
+        border-color: color-mix(in srgb, var(--m3-primary) 45%, transparent);
+        background: var(--m3-secondary-container);
       }
       .sensor-tile-top {
         display: flex;
@@ -6953,29 +7094,30 @@ class PassableHvacCard extends LitElement {
       .sensor-tile-name {
         font-size: 0.75rem;
         font-weight: 600;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .sensor-tile-status {
         font-size: 0.6rem;
-        padding: 1px 4px;
-        border-radius: 4px;
-        font-weight: 600;
+        padding: 1px 5px;
+        border-radius: var(--m3-radius-full);
+        font-weight: 700;
       }
       .sensor-tile-status.active {
-        background: rgba(34, 197, 94, 0.2);
-        color: #22c55e;
+        background: color-mix(in srgb, var(--m3-good) 18%, transparent);
+        color: var(--m3-good);
       }
       .sensor-tile-status.standby {
-        background: rgba(128, 128, 128, 0.15);
-        color: var(--secondary-text-color);
+        background: var(--m3-surface-highest);
+        color: var(--m3-on-surface-variant);
       }
       .sensor-tile-temp {
         font-size: 1.15rem;
         font-weight: 700;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
+        font-variant-numeric: tabular-nums;
       }
 
       @keyframes spin-slow {
@@ -7008,97 +7150,123 @@ class PassableHvacCard extends LitElement {
         right: -2px;
         width: 9px;
         height: 9px;
-        background-color: #ef4444;
-        border-radius: 50%;
-        border: 1.5px solid rgba(0,0,0,0.7);
+        background-color: var(--m3-danger);
+        border-radius: var(--m3-radius-full);
+        border: 1.5px solid var(--m3-surface-low);
       }
       .filter-alert-dot.warning {
-        background-color: #f59e0b;
+        background-color: var(--m3-warn);
       }
 
       .hvac-mode-btn {
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.15));
-        border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.08));
-        color: var(--primary-text-color);
-        padding: 5px 10px;
-        border-radius: 8px;
+        background: var(--m3-surface-highest);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        color: var(--m3-on-surface);
+        padding: 7px 12px;
+        border-radius: var(--m3-radius-full);
+        font-family: inherit;
         font-weight: 600;
-        font-size: 0.75rem;
+        font-size: 0.76rem;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast), border-color var(--m3-effects-fast);
+      }
+      .hvac-mode-btn:hover {
+        background: var(--m3-state-hover);
+      }
+      .hvac-mode-btn:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.95);
       }
       .hvac-mode-btn.active {
-        background: var(--primary-color, #3b82f6);
-        color: var(--text-primary-color, var(--primary-text-color, #fff)) !important;
-        border-color: var(--primary-color, #3b82f6);
+        background: var(--m3-secondary-container);
+        color: var(--m3-on-secondary-container) !important;
+        border-color: color-mix(in srgb, var(--m3-primary) 42%, transparent);
         font-weight: 800;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
       }
-      .global-preset-badge { display: flex; align-items: center; background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.4); color: #60a5fa; padding: 3px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
-      
+      .global-preset-badge {
+        display: flex;
+        align-items: center;
+        background: var(--m3-secondary-container);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
+        color: var(--m3-on-secondary-container);
+        padding: 4px 10px;
+        border-radius: var(--m3-radius-full);
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background var(--m3-effects-fast), transform var(--m3-spatial-fast);
+      }
+      .global-preset-badge:active {
+        transform: scale(0.95);
+      }
+
       .hvac-tab-btn {
         flex: 1;
         background: transparent;
         border: none;
-        color: var(--secondary-text-color, #a1a1aa);
-        padding: 6px 8px;
-        border-radius: 8px;
+        color: var(--m3-on-surface-variant);
+        padding: 7px 10px;
+        border-radius: var(--m3-radius-full);
+        font-family: inherit;
         font-weight: 600;
         font-size: 0.75rem;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        transition: all 0.2s ease;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast);
+      }
+      .hvac-tab-btn:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.96);
       }
       .hvac-tab-btn.active {
-        background: var(--primary-color, #3b82f6);
-        color: var(--text-primary-color, var(--primary-text-color, #fff)) !important;
+        background: var(--m3-secondary-container);
+        color: var(--m3-on-secondary-container) !important;
         font-weight: 700;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
       }
       .hvac-tab-btn.active ha-icon {
-        color: var(--text-primary-color, var(--primary-text-color, #fff));
+        color: var(--m3-on-secondary-container);
       }
 
       /* HIGH CONTRAST STATUS CHIPS */
-      .status-chip { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 8px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; }
+      .status-chip { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: var(--m3-radius-full); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; }
       .status-chip.active-cool {
-        background: var(--info-color, #0284c7);
-        color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        box-shadow: 0 0 8px rgba(var(--rgb-info-color, 3, 169, 244), 0.4);
+        background: var(--m3-cool);
+        color: var(--m3-on-primary) !important;
+        border: 1px solid color-mix(in srgb, var(--m3-cool) 50%, transparent);
+        box-shadow: 0 0 8px color-mix(in srgb, var(--m3-cool) 35%, transparent);
       }
       .status-chip.idle-cool {
-        background: rgba(var(--rgb-info-color, 3, 169, 244), 0.12);
-        color: var(--info-color, #38bdf8);
-        border: 1px solid rgba(var(--rgb-info-color, 3, 169, 244), 0.3);
+        background: color-mix(in srgb, var(--m3-cool) 14%, transparent);
+        color: var(--m3-cool);
+        border: 1px solid color-mix(in srgb, var(--m3-cool) 30%, transparent);
       }
       .status-chip.active-heat {
-        background: var(--warning-color, #ea580c);
-        color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        box-shadow: 0 0 8px rgba(var(--rgb-warning-color, 255, 152, 0), 0.4);
+        background: var(--m3-heat);
+        color: var(--m3-on-primary) !important;
+        border: 1px solid color-mix(in srgb, var(--m3-heat) 50%, transparent);
+        box-shadow: 0 0 8px color-mix(in srgb, var(--m3-heat) 35%, transparent);
       }
       .status-chip.idle-heat {
-        background: rgba(var(--rgb-warning-color, 255, 152, 0), 0.12);
-        color: var(--warning-color, #ff9800);
-        border: 1px solid rgba(var(--rgb-warning-color, 255, 152, 0), 0.3);
+        background: color-mix(in srgb, var(--m3-heat) 14%, transparent);
+        color: var(--m3-heat);
+        border: 1px solid color-mix(in srgb, var(--m3-heat) 30%, transparent);
       }
       .status-chip.active-fan {
-        background: var(--success-color, #16a34a);
-        color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.4);
+        background: var(--m3-good);
+        color: var(--m3-on-primary) !important;
+        border: 1px solid color-mix(in srgb, var(--m3-good) 50%, transparent);
       }
       .status-chip.idle-auto {
-        background: rgba(168, 85, 247, 0.15);
-        color: #c084fc;
-        border: 1px solid rgba(168, 85, 247, 0.3);
+        background: var(--m3-tertiary-container);
+        color: var(--m3-on-tertiary-container);
+        border: 1px solid color-mix(in srgb, var(--m3-tertiary) 30%, transparent);
       }
       .status-chip.power-off {
-        background: rgba(255, 255, 255, 0.08);
-        color: var(--secondary-text-color, #a1a1aa);
-        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: var(--m3-surface-highest);
+        color: var(--m3-on-surface-variant);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
       }
 
       /* STEPPER PILL CONTROLLER */
@@ -7106,9 +7274,9 @@ class PassableHvacCard extends LitElement {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.15));
-        border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.08));
-        border-radius: 20px;
+        background: var(--m3-surface-highest);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-full);
         padding: 4px 10px;
         gap: 8px;
         flex-shrink: 0;
@@ -7117,47 +7285,64 @@ class PassableHvacCard extends LitElement {
       .pill-btn {
         background: none;
         border: none;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
         cursor: pointer;
-        padding: 2px 6px;
+        padding: 4px 8px;
+        min-height: 28px;
+        border-radius: var(--m3-radius-full);
         display: flex;
         align-items: center;
         justify-content: center;
         font-size: 0.82rem;
         font-weight: 700;
-        opacity: 0.85;
+        opacity: 0.88;
         white-space: nowrap;
         flex-shrink: 0;
-        transition: opacity 0.15s ease;
+        transition: background var(--m3-effects-fast), opacity var(--m3-effects-fast), border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
       }
-      .pill-btn:hover { opacity: 1; }
+      .pill-btn:hover { opacity: 1; background: var(--m3-state-hover); }
+      .pill-btn:active { border-radius: var(--m3-radius-sm); transform: scale(0.92); }
       .pill-value {
         font-weight: 600;
         font-size: 0.9rem;
-        color: var(--primary-text-color);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-on-surface);
         white-space: nowrap;
         text-align: center;
       }
 
-      .control-row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 34px; margin: 2px 0; }
-      .control-label-group { display: flex; align-items: center; gap: 10px; color: var(--primary-text-color); }
-      .control-label-group ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color, #a1a1aa); }
-      .control-label { font-size: 0.95rem; font-weight: 500; color: var(--primary-text-color); }
+      .control-row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 36px; margin: 2px 0; }
+      .control-label-group { display: flex; align-items: center; gap: 10px; color: var(--m3-on-surface); }
+      .control-label-group ha-icon { --mdc-icon-size: 20px; color: var(--m3-on-surface-variant); }
+      .control-label { font-size: 0.95rem; font-weight: 500; color: var(--m3-on-surface); }
       .popup-switch { margin-left: auto; }
-      .control-value { margin-left: auto; font-weight: 600; font-size: 0.95rem; }
-      .divider { border-top: 1px solid var(--divider-color, rgba(255, 255, 255, 0.12)); margin: 4px 0; width: 100%; }
+      .control-value { margin-left: auto; font-weight: 600; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+      .divider { border-top: 1px solid var(--m3-outline-variant); margin: 4px 0; width: 100%; }
 
       /* MATERIALS & STEP TIMELINE (FILTER TAB) */
-      .materials-section { background: rgba(34, 197, 94, 0.1); padding: 16px; border-radius: 16px; margin-bottom: 12px; border: 1px solid rgba(34, 197, 94, 0.2); }
-      .materials-section h3 { margin: 0 0 10px 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; color: #4ade80; }
+      .materials-section {
+        background: color-mix(in srgb, var(--m3-good) 11%, var(--m3-surface));
+        padding: 16px;
+        border-radius: var(--m3-radius-lg);
+        margin-bottom: 12px;
+        border: 1px solid color-mix(in srgb, var(--m3-good) 28%, transparent);
+      }
+      .materials-section h3 {
+        margin: 0 0 10px 0;
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--m3-good);
+      }
       .step-timeline { display: flex; flex-direction: column; gap: 16px; }
       .step { display: flex; gap: 14px; }
       .step-num {
-        background: var(--primary-color, #3b82f6);
-        color: var(--text-primary-color, var(--primary-text-color, #fff));
+        background: var(--m3-primary);
+        color: var(--m3-on-primary);
         width: 28px;
         height: 28px;
-        border-radius: 50%;
+        border-radius: var(--m3-radius-full);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -7166,16 +7351,18 @@ class PassableHvacCard extends LitElement {
         flex-shrink: 0;
         margin-top: 2px;
       }
-      .step-content h4 { margin: 0 0 4px 0; font-size: 1.05rem; }
-      .step-content p { margin: 0 0 4px 0; font-size: 0.9rem; color: var(--secondary-text-color); line-height: 1.4; }
+      .step-content h4 { margin: 0 0 4px 0; font-size: 1.05rem; color: var(--m3-on-surface); }
+      .step-content p { margin: 0 0 4px 0; font-size: 0.9rem; color: var(--m3-on-surface-variant); line-height: 1.4; }
 
       .recirc-button {
         display: flex; align-items: center; justify-content: center; gap: 8px;
-        background: var(--primary-color, #3b82f6); color: white; border: none;
-        border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: 0.9rem;
-        cursor: pointer; transition: all 0.2s ease;
+        background: var(--m3-primary); color: var(--m3-on-primary); border: none;
+        border-radius: var(--m3-radius-full); padding: 12px 20px; min-height: 44px; font-weight: 700; font-size: 0.9rem;
+        cursor: pointer;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), opacity var(--m3-effects-fast);
       }
-      .recirc-button:hover { opacity: 0.9; }
+      .recirc-button:hover { opacity: 0.92; }
+      .recirc-button:active { border-radius: var(--m3-radius-md); transform: scale(0.97); }
 
       /* UNIFORM POPUP STYLES & BOTTOM SHEET */
       @keyframes ha-popup-backdrop-fade-in {
@@ -7236,8 +7423,8 @@ class PassableHvacCard extends LitElement {
         width: 100%;
         height: 100%;
         background-color: var(--mdc-dialog-scrim-color, var(--dialog-backdrop-background, rgba(0, 0, 0, 0.32)));
-        backdrop-filter: var(--dialog-backdrop-filter, none);
-        -webkit-backdrop-filter: var(--dialog-backdrop-filter, none);
+        backdrop-filter: var(--ha-dialog-scrim-backdrop-filter, var(--dialog-backdrop-filter, none));
+        -webkit-backdrop-filter: var(--ha-dialog-scrim-backdrop-filter, var(--dialog-backdrop-filter, none));
         display: flex;
         justify-content: center;
         align-items: center;
@@ -7246,17 +7433,17 @@ class PassableHvacCard extends LitElement {
         overflow-x: hidden;
         overscroll-behavior: contain;
         z-index: 9999;
-        animation: ha-popup-backdrop-fade-in var(--motion-duration-medium, var(--ha-animation-duration, 280ms)) var(--motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) forwards;
+        animation: ha-popup-backdrop-fade-in var(--m3-effects-default) forwards;
         will-change: opacity;
       }
       .popup-overlay.closing {
-        animation: ha-popup-backdrop-fade-out var(--motion-duration-short, 180ms) var(--motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) forwards;
+        animation: ha-popup-backdrop-fade-out var(--m3-effects-fast) forwards;
       }
 
       .popup-content {
-        background-color: var(--ha-card-background, var(--card-background-color, #fff));
+        background-color: var(--ha-dialog-surface-background, var(--m3-surface-high));
         padding: 16px 18px 20px;
-        border-radius: var(--ha-dialog-border-radius, var(--ha-card-border-radius, 24px));
+        border-radius: var(--ha-dialog-border-radius, var(--m3-radius-card));
         width: 100%;
         max-width: 480px;
         max-height: 90vh;
@@ -7266,34 +7453,65 @@ class PassableHvacCard extends LitElement {
         -webkit-overflow-scrolling: touch;
         touch-action: pan-y;
         position: relative;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
         display: flex;
         flex-direction: column;
         gap: 8px;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
-        border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.1));
+        box-shadow: var(--md-sys-elevation-level3, 0 16px 40px rgba(0, 0, 0, 0.35));
+        border: none;
         box-sizing: border-box;
-        animation: ha-popup-dialog-in var(--motion-duration-medium, var(--ha-animation-duration, 280ms)) var(--motion-easing-emphasized, var(--motion-easing-standard, cubic-bezier(0.2, 0, 0, 1))) forwards;
+        animation: ha-popup-dialog-in var(--m3-spatial-default) forwards;
         will-change: transform, opacity;
       }
       .popup-content.closing {
-        animation: ha-popup-dialog-out var(--motion-duration-short, 180ms) var(--motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) forwards;
+        animation: ha-popup-dialog-out var(--m3-effects-fast) forwards;
       }
       .drag-handle { display: none; }
-      
+
       .popup-header {
-        display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%;
-        padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--divider-color, rgba(255, 255, 255, 0.12));
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 10px;
+        width: 100%;
+        padding-bottom: 10px;
+        margin-bottom: 6px;
+        border-bottom: 1px solid var(--m3-outline-variant);
         flex-shrink: 0;
       }
       .popup-header h3 {
-        margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--primary-text-color); letter-spacing: 0.01em;
+        margin: 0;
+        font-family: var(--ha-font-family-heading, var(--font-family, inherit));
+        font-size: var(--md-sys-typescale-title-large-size, 1.2rem);
+        font-weight: var(--md-sys-typescale-emphasized-title-large-weight, 600);
+        line-height: var(--md-sys-typescale-title-large-line-height, 1.3);
+        color: var(--ha-dialog-header-title-color, var(--m3-on-surface));
+        letter-spacing: 0;
       }
       .close-button {
-        background: none; border: none; padding: 4px; cursor: pointer; color: var(--primary-text-color);
-        display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: background-color 0.2s;
+        background: transparent;
+        border: none;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        cursor: pointer;
+        color: var(--m3-on-surface-variant);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--m3-radius-full);
+        flex-shrink: 0;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast);
       }
-      .close-button:hover { background-color: rgba(255, 255, 255, 0.1); }
+      .close-button:hover {
+        background-color: var(--m3-state-hover);
+        color: var(--m3-on-surface);
+      }
+      .close-button:active {
+        background-color: var(--m3-state-press);
+        border-radius: var(--m3-radius-md);
+        transform: scale(0.92);
+      }
       .close-button ha-icon { --mdc-icon-size: 20px; }
 
       .hvac-switcher-row {
@@ -7309,17 +7527,17 @@ class PassableHvacCard extends LitElement {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 5px 11px;
-        border-radius: 999px;
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.22));
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.1));
-        color: var(--secondary-text-color);
+        padding: 6px 12px;
+        border-radius: var(--m3-radius-full);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        background: var(--m3-surface);
+        color: var(--m3-on-surface-variant);
         font-family: inherit;
         font-size: 0.78rem;
         font-weight: 600;
         line-height: 1.2;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast), border-color var(--m3-effects-fast);
         user-select: none;
         max-width: 100%;
       }
@@ -7328,17 +7546,21 @@ class PassableHvacCard extends LitElement {
         flex-shrink: 0;
       }
       .hvac-switch-pill:hover {
-        color: var(--primary-text-color);
-        background: rgba(128, 128, 128, 0.16);
+        color: var(--m3-on-surface);
+        background: var(--m3-surface-highest);
+      }
+      .hvac-switch-pill:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.95);
       }
       .hvac-switch-pill.active {
-        background: var(--primary-color, #3b82f6);
-        border-color: var(--primary-color, #3b82f6);
-        color: var(--text-primary-color, #ffffff);
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+        background: var(--m3-primary);
+        border-color: var(--m3-primary);
+        color: var(--m3-on-primary);
+        box-shadow: var(--md-sys-elevation-level1, 0 2px 6px rgba(0, 0, 0, 0.18));
       }
       .hvac-switch-pill.active ha-icon {
-        color: var(--text-primary-color, #ffffff);
+        color: var(--m3-on-primary);
       }
       .hvac-switch-temp {
         opacity: 0.85;
@@ -7350,25 +7572,25 @@ class PassableHvacCard extends LitElement {
       .hvac-switch-dot {
         width: 6px;
         height: 6px;
-        border-radius: 50%;
+        border-radius: var(--m3-radius-full);
         flex-shrink: 0;
       }
-      .hvac-switch-dot.heating { background: #f97316; }
-      .hvac-switch-dot.cooling { background: #38bdf8; }
-      .hvac-switch-dot.fan { background: #22c55e; }
+      .hvac-switch-dot.heating { background: var(--m3-heat); }
+      .hvac-switch-dot.cooling { background: var(--m3-cool); }
+      .hvac-switch-dot.fan { background: var(--m3-good); }
       .hvac-switch-pill.active .hvac-switch-dot {
-        box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.75);
+        box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--m3-on-primary) 75%, transparent);
       }
 
-      /* POPUP TABS NAVIGATION (3-TAB RESPONSIVE) */
+      /* POPUP TABS NAVIGATION (3-TAB CONNECTED M3E GROUP) */
       .popup-tabs {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.12));
+        background: var(--m3-surface-highest);
         padding: 4px;
-        border-radius: 14px;
+        border-radius: 20px;
         gap: 4px;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
         width: 100%;
         flex-shrink: 0;
         box-sizing: border-box;
@@ -7380,11 +7602,12 @@ class PassableHvacCard extends LitElement {
         align-items: center;
         justify-content: center;
         gap: 3px;
-        padding: 7px 4px;
-        border-radius: 10px;
+        padding: 8px 6px;
+        border-radius: 16px;
         background: transparent;
         border: none;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
+        font-family: inherit;
         font-size: 0.72rem;
         line-height: 1.15;
         font-weight: 600;
@@ -7392,7 +7615,7 @@ class PassableHvacCard extends LitElement {
         white-space: normal;
         overflow: visible;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast);
         user-select: none;
         box-sizing: border-box;
       }
@@ -7401,17 +7624,21 @@ class PassableHvacCard extends LitElement {
         flex-shrink: 0;
       }
       .popup-tab:hover {
-        color: var(--primary-text-color);
-        background: rgba(128, 128, 128, 0.15);
+        color: var(--m3-on-surface);
+        background: var(--m3-state-hover);
+      }
+      .popup-tab:active {
+        border-radius: 10px;
+        transform: scale(0.96);
       }
       .popup-tab.active-tab {
-        background: var(--primary-color, #3b82f6);
-        color: var(--text-primary-color, #ffffff);
+        background: var(--m3-secondary-container);
+        color: var(--m3-on-secondary-container);
         font-weight: 700;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+        box-shadow: var(--md-sys-elevation-level1, 0 2px 6px rgba(0, 0, 0, 0.14));
       }
       .popup-tab.active-tab ha-icon {
-        color: var(--text-primary-color, #ffffff);
+        color: var(--m3-on-secondary-container);
       }
       @media (max-width: 460px) {
         .popup-tabs {
@@ -7443,29 +7670,34 @@ class PassableHvacCard extends LitElement {
         display: flex;
         flex-direction: column;
         gap: 2px;
-        padding: 9px 10px;
-        border-radius: 12px;
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.08));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.16));
+        padding: 10px 11px;
+        border-radius: var(--m3-radius-md);
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        transition: border-color var(--m3-effects-fast), background var(--m3-effects-fast);
       }
       .hvac-kpi-card.clickable { cursor: pointer; }
-      .hvac-kpi-card.clickable:hover { border-color: rgba(var(--rgb-primary-color, 3, 169, 244), 0.35); }
+      .hvac-kpi-card.clickable:hover {
+        border-color: color-mix(in srgb, var(--m3-primary) 45%, transparent);
+        background: var(--m3-surface-highest);
+      }
       .kpi-label {
         font-size: 0.62rem;
         font-weight: 800;
         letter-spacing: 0.04em;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .kpi-val {
         font-size: 1.08rem;
         font-weight: 800;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
         line-height: 1.2;
+        font-variant-numeric: tabular-nums;
       }
-      .kpi-val.active { color: #d97706; }
+      .kpi-val.active { color: var(--m3-warn); }
       .kpi-sub {
         font-size: 0.66rem;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -7473,77 +7705,97 @@ class PassableHvacCard extends LitElement {
 
       .chart-analytics-card {
         padding: 12px;
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.08));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.16));
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
         flex-shrink: 0;
         box-sizing: border-box;
       }
       .chart-mode-toggle-group {
         display: flex;
         gap: 4px;
-        background: var(--card-background-color, rgba(128, 128, 128, 0.12));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.16));
+        background: var(--m3-surface-highest);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 45%, transparent);
         padding: 3px;
-        border-radius: 10px;
+        border-radius: var(--m3-radius-full);
       }
 
       .advisor-tone-badge {
         display: inline-flex;
         align-items: center;
-        padding: 2px 8px;
-        border-radius: 999px;
+        padding: 2px 9px;
+        border-radius: var(--m3-radius-full);
         font-size: 0.68rem;
         font-weight: 700;
       }
-      .advisor-tone-badge.open { background: rgba(34, 197, 94, 0.16); color: #16a34a; }
+      .advisor-tone-badge.open {
+        background: color-mix(in srgb, var(--m3-good) 16%, transparent);
+        color: var(--m3-good);
+      }
       .advisor-tone-badge.close,
-      .advisor-tone-badge.warn { background: rgba(245, 158, 11, 0.18); color: #d97706; }
-      .advisor-tone-badge.neutral { background: rgba(14, 165, 233, 0.16); color: #0284c7; }
+      .advisor-tone-badge.warn {
+        background: color-mix(in srgb, var(--m3-warn) 18%, transparent);
+        color: var(--m3-warn);
+      }
+      .advisor-tone-badge.neutral {
+        background: color-mix(in srgb, var(--m3-cool) 16%, transparent);
+        color: var(--m3-cool);
+      }
 
       .action-mini-btn {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        padding: 3px 8px;
-        border-radius: 8px;
-        background: var(--card-background-color, rgba(128, 128, 128, 0.14));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.22));
-        color: var(--primary-text-color);
+        padding: 4px 10px;
+        min-height: 28px;
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-secondary-container);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 45%, transparent);
+        color: var(--m3-on-secondary-container);
         font-family: inherit;
-        font-size: 0.68rem;
+        font-size: 0.7rem;
         font-weight: 700;
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), border-color var(--m3-effects-fast), background var(--m3-effects-fast);
       }
-      .action-mini-btn ha-icon { --mdc-icon-size: 13px; color: var(--primary-color); }
-      .action-mini-btn:hover { border-color: var(--primary-color); }
+      .action-mini-btn ha-icon { --mdc-icon-size: 13px; color: var(--m3-on-secondary-container); }
+      .action-mini-btn:hover { border-color: var(--m3-primary); }
+      .action-mini-btn:active { border-radius: var(--m3-radius-sm); transform: scale(0.95); }
 
       .advisor-alert-banner {
         display: flex;
         align-items: flex-start;
         gap: 8px;
-        border-radius: 10px;
-        padding: 8px 10px;
+        border-radius: var(--m3-radius-md);
+        padding: 9px 11px;
         margin-bottom: 8px;
         font-size: 0.75rem;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
       }
       .advisor-alert-banner ha-icon { --mdc-icon-size: 16px; flex-shrink: 0; margin-top: 1px; }
-      .advisor-alert-banner.warn { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); }
-      .advisor-alert-banner.warn ha-icon { color: #d97706; }
-      .advisor-alert-banner.info { background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.32); }
-      .advisor-alert-banner.info ha-icon { color: #0284c7; }
+      .advisor-alert-banner.warn {
+        background: color-mix(in srgb, var(--m3-warn) 14%, transparent);
+        border: 1px solid color-mix(in srgb, var(--m3-warn) 35%, transparent);
+      }
+      .advisor-alert-banner.warn ha-icon { color: var(--m3-warn); }
+      .advisor-alert-banner.info {
+        background: color-mix(in srgb, var(--m3-cool) 12%, transparent);
+        border: 1px solid color-mix(in srgb, var(--m3-cool) 32%, transparent);
+      }
+      .advisor-alert-banner.info ha-icon { color: var(--m3-cool); }
       .climate-outlook-card {
-        background: linear-gradient(135deg, rgba(var(--rgb-primary-color, 3, 169, 244), 0.11) 0%, rgba(168, 85, 247, 0.08) 100%);
-        border: 1px solid rgba(var(--rgb-primary-color, 3, 169, 244), 0.28);
-        border-radius: 12px;
+        background: linear-gradient(135deg, color-mix(in srgb, var(--m3-primary) 12%, var(--m3-surface)) 0%, color-mix(in srgb, var(--m3-tertiary) 10%, var(--m3-surface)) 100%);
+        border: 1px solid color-mix(in srgb, var(--m3-primary) 28%, transparent);
+        border-radius: var(--m3-radius-lg);
         padding: 12px 14px;
         margin-bottom: 10px;
         cursor: pointer;
-        transition: border-color 0.2s ease, transform 0.15s ease;
+        transition: border-color var(--m3-effects-fast), transform var(--m3-spatial-fast);
       }
       .climate-outlook-card:hover {
-        border-color: var(--primary-color);
+        border-color: var(--m3-primary);
+      }
+      .climate-outlook-card:active {
+        transform: scale(0.99);
       }
       .climate-outlook-header {
         display: flex;
@@ -7559,22 +7811,22 @@ class PassableHvacCard extends LitElement {
         font-size: 0.78rem;
         font-weight: 800;
         letter-spacing: 0.05em;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
       }
       .climate-outlook-badge {
         font-size: 0.70rem;
         font-weight: 700;
-        padding: 3px 8px;
-        border-radius: 999px;
-        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.14);
-        color: var(--primary-color);
+        padding: 3px 9px;
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-primary-container);
+        color: var(--m3-on-primary-container);
         white-space: nowrap;
       }
       .climate-outlook-text {
         font-size: 0.85rem;
         line-height: 1.48;
         font-weight: 500;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
         margin-bottom: 10px;
       }
       .climate-outlook-chips {
@@ -7588,29 +7840,29 @@ class PassableHvacCard extends LitElement {
         gap: 5px;
         font-size: 0.74rem;
         font-weight: 600;
-        padding: 4px 9px;
-        border-radius: 999px;
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.12));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.2));
-        color: var(--primary-text-color);
+        padding: 4px 10px;
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-surface-highest);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        color: var(--m3-on-surface);
       }
       .climate-outlook-chip ha-icon {
         --mdc-icon-size: 14px;
       }
       .climate-outlook-chip.warm {
-        background: rgba(249, 115, 22, 0.12);
-        border-color: rgba(249, 115, 22, 0.30);
-        color: #ea580c;
+        background: color-mix(in srgb, var(--m3-heat) 14%, transparent);
+        border-color: color-mix(in srgb, var(--m3-heat) 32%, transparent);
+        color: var(--m3-heat);
       }
       .climate-outlook-chip.cool {
-        background: rgba(14, 165, 233, 0.12);
-        border-color: rgba(14, 165, 233, 0.30);
-        color: #0284c7;
+        background: color-mix(in srgb, var(--m3-cool) 14%, transparent);
+        border-color: color-mix(in srgb, var(--m3-cool) 32%, transparent);
+        color: var(--m3-cool);
       }
       .climate-outlook-chip.rh {
-        background: rgba(168, 85, 247, 0.12);
-        border-color: rgba(168, 85, 247, 0.28);
-        color: #9333ea;
+        background: var(--m3-tertiary-container);
+        border-color: color-mix(in srgb, var(--m3-tertiary) 30%, transparent);
+        color: var(--m3-on-tertiary-container);
       }
 
       .hvac-psychro-row {
@@ -7622,28 +7874,28 @@ class PassableHvacCard extends LitElement {
         display: flex;
         flex-direction: column;
         gap: 2px;
-        padding: 6px 8px;
-        border-radius: 10px;
-        background: var(--card-background-color, rgba(128, 128, 128, 0.08));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.16));
+        padding: 7px 9px;
+        border-radius: var(--m3-radius-md);
+        background: var(--m3-surface-high);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
         cursor: pointer;
       }
-      .psychro-label { font-size: 0.63rem; font-weight: 700; color: var(--secondary-text-color); }
-      .psychro-val { font-size: 0.78rem; font-weight: 800; color: var(--primary-text-color); }
+      .psychro-label { font-size: 0.63rem; font-weight: 700; color: var(--m3-on-surface-variant); }
+      .psychro-val { font-size: 0.78rem; font-weight: 800; color: var(--m3-on-surface); font-variant-numeric: tabular-nums; }
 
       .advisor-empty-sim {
         font-size: 0.75rem;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         padding: 14px 10px;
         text-align: center;
-        border-radius: 10px;
-        background: var(--card-background-color, rgba(128, 128, 128, 0.06));
-        border: 1px dashed var(--divider-color, rgba(128, 128, 128, 0.25));
+        border-radius: var(--m3-radius-md);
+        background: var(--m3-surface-high);
+        border: 1px dashed var(--m3-outline-variant);
       }
 
       .comfort-stepper-row {
         padding: 5px 0;
-        border-bottom: 1px solid var(--divider-color, rgba(128, 128, 128, 0.12));
+        border-bottom: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
       }
       .comfort-stepper-row:last-child { border-bottom: none; }
 
@@ -7653,26 +7905,26 @@ class PassableHvacCard extends LitElement {
       .filter-progress-track {
         width: 100%;
         height: 10px;
-        border-radius: 999px;
-        background: var(--card-background-color, rgba(128, 128, 128, 0.18));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.16));
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-surface-highest);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
         overflow: hidden;
       }
       .filter-progress-fill {
         height: 100%;
-        border-radius: 999px;
-        transition: width 0.3s ease;
+        border-radius: var(--m3-radius-full);
+        transition: width var(--m3-spatial-default);
       }
-      .filter-progress-fill.good { background: linear-gradient(90deg, #22c55e, #4ade80); }
-      .filter-progress-fill.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-      .filter-progress-fill.danger { background: linear-gradient(90deg, #ef4444, #f87171); }
+      .filter-progress-fill.good { background: var(--m3-good); }
+      .filter-progress-fill.warn { background: var(--m3-warn); }
+      .filter-progress-fill.danger { background: var(--m3-danger); }
       .filter-progress-meta {
         display: flex;
         justify-content: space-between;
         margin-top: 5px;
         font-size: 0.70rem;
         font-weight: 600;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
 
       /* DEDICATED HVAC STATS MODAL STYLES */
@@ -7698,7 +7950,7 @@ class PassableHvacCard extends LitElement {
       }
       .popup-header-sub {
         font-size: 12px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         font-variant-numeric: tabular-nums;
       }
       .popup-header-actions {
@@ -7711,13 +7963,13 @@ class PassableHvacCard extends LitElement {
       .hvac-stats-icon-box {
         width: 36px;
         height: 36px;
-        border-radius: 10px;
+        border-radius: var(--m3-radius-md);
         display: flex;
         align-items: center;
         justify-content: center;
-        background: rgba(14, 165, 233, 0.16);
-        color: #0284c7;
-        border: 1px solid rgba(14, 165, 233, 0.34);
+        background: var(--m3-primary-container);
+        color: var(--m3-on-primary-container);
+        border: 1px solid color-mix(in srgb, var(--m3-primary) 28%, transparent);
         flex-shrink: 0;
       }
       .modal-scroll-area {
@@ -7738,36 +7990,44 @@ class PassableHvacCard extends LitElement {
       }
       .thin-scroll::-webkit-scrollbar { width: 4px; }
       .thin-scroll::-webkit-scrollbar-thumb {
-        background: rgba(148, 163, 184, 0.35);
-        border-radius: 999px;
+        background: color-mix(in srgb, var(--m3-on-surface-variant) 35%, transparent);
+        border-radius: var(--m3-radius-full);
       }
       .stats-segmented {
         display: inline-flex;
         align-items: center;
-        padding: 2px;
-        border-radius: 999px;
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.14));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.20));
+        padding: 3px;
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-surface-highest);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
         gap: 2px;
         flex-shrink: 0;
       }
       .stats-seg-btn {
         border: none;
         background: transparent;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         font-family: inherit;
         font-size: 11.5px;
         font-weight: 700;
-        padding: 3px 9px;
-        border-radius: 999px;
+        padding: 4px 10px;
+        border-radius: var(--m3-radius-full);
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast);
         white-space: nowrap;
       }
+      .stats-seg-btn:hover {
+        color: var(--m3-on-surface);
+        background: var(--m3-state-hover);
+      }
+      .stats-seg-btn:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.94);
+      }
       .stats-seg-btn.active {
-        background: var(--primary-color, #3b82f6);
-        color: var(--text-primary-color, #ffffff);
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+        background: var(--m3-primary);
+        color: var(--m3-on-primary);
+        box-shadow: var(--md-sys-elevation-level1, 0 1px 4px rgba(0, 0, 0, 0.2));
       }
       .stats-loading-state,
       .stats-error-state {
@@ -7779,16 +8039,16 @@ class PassableHvacCard extends LitElement {
         padding: 36px 16px;
         text-align: center;
         font-size: 13px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .stats-warn-banner {
-        padding: 7px 11px;
-        border-radius: 10px;
+        padding: 8px 12px;
+        border-radius: var(--m3-radius-md);
         font-size: 12px;
         font-weight: 600;
-        background: rgba(245, 158, 11, 0.12);
-        border: 1px solid rgba(245, 158, 11, 0.35);
-        color: #f59e0b;
+        background: color-mix(in srgb, var(--m3-warn) 14%, transparent);
+        border: 1px solid color-mix(in srgb, var(--m3-warn) 35%, transparent);
+        color: var(--m3-warn);
       }
       .stats-compare-toolbar {
         display: flex;
@@ -7801,57 +8061,66 @@ class PassableHvacCard extends LitElement {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 4px 10px;
-        border-radius: 999px;
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.22));
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.10));
-        color: var(--secondary-text-color);
+        padding: 5px 11px;
+        border-radius: var(--m3-radius-full);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 60%, transparent);
+        background: var(--m3-surface);
+        color: var(--m3-on-surface-variant);
         font-family: inherit;
         font-size: 11.5px;
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), border-color var(--m3-effects-fast), color var(--m3-effects-fast);
+      }
+      .stats-chip-toggle:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.95);
       }
       .stats-chip-toggle.active {
-        background: rgba(148, 163, 184, 0.16);
-        border-color: rgba(148, 163, 184, 0.45);
-        color: var(--primary-text-color);
+        background: var(--m3-secondary-container);
+        border-color: color-mix(in srgb, var(--m3-primary) 40%, transparent);
+        color: var(--m3-on-secondary-container);
       }
       .stats-chip-toggle.active-amber {
-        background: rgba(234, 179, 8, 0.14);
-        border-color: rgba(234, 179, 8, 0.45);
-        color: var(--primary-text-color);
+        background: color-mix(in srgb, var(--m3-warn) 16%, transparent);
+        border-color: color-mix(in srgb, var(--m3-warn) 42%, transparent);
+        color: var(--m3-on-surface);
       }
       .stats-tune-btn {
-        border: 1px solid rgba(var(--rgb-primary-color, 59, 130, 246), 0.38);
-        background: rgba(var(--rgb-primary-color, 59, 130, 246), 0.12);
-        color: var(--primary-color, #3b82f6);
-        border-radius: 999px;
-        padding: 3px 10px;
+        border: 1px solid color-mix(in srgb, var(--m3-primary) 38%, transparent);
+        background: var(--m3-primary-container);
+        color: var(--m3-on-primary-container);
+        border-radius: var(--m3-radius-full);
+        padding: 4px 11px;
         font-family: inherit;
         font-size: 11.5px;
         font-weight: 700;
         cursor: pointer;
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
+      }
+      .stats-tune-btn:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.95);
       }
       .stats-scrub-bar {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
-        min-height: 22px;
-        padding: 4px 8px;
+        min-height: 24px;
+        padding: 5px 9px;
         margin-bottom: 6px;
-        border-radius: 8px;
-        background: var(--card-background-color, rgba(128, 128, 128, 0.08));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.14));
+        border-radius: var(--m3-radius-sm);
+        background: var(--m3-surface-high);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
         font-size: 11.5px;
         font-variant-numeric: tabular-nums;
       }
-      .stats-scrub-time { font-weight: 800; color: var(--primary-text-color); }
-      .stats-scrub-item { display: inline-flex; align-items: center; gap: 4px; color: var(--secondary-text-color); }
-      .stats-scrub-item strong { color: var(--primary-text-color); }
-      .stats-scrub-hint { color: var(--secondary-text-color); font-size: 11.5px; }
-      .stats-scrub-summary { margin-left: auto; font-weight: 600; color: var(--primary-text-color); font-size: 11.5px; }
+      .stats-scrub-time { font-weight: 800; color: var(--m3-on-surface); }
+      .stats-scrub-item { display: inline-flex; align-items: center; gap: 4px; color: var(--m3-on-surface-variant); }
+      .stats-scrub-item strong { color: var(--m3-on-surface); }
+      .stats-scrub-hint { color: var(--m3-on-surface-variant); font-size: 11.5px; }
+      .stats-scrub-summary { margin-left: auto; font-weight: 600; color: var(--m3-on-surface); font-size: 11.5px; }
       .stats-svg {
         width: 100%;
         height: auto;
@@ -7863,7 +8132,7 @@ class PassableHvacCard extends LitElement {
       .stats-legend-dot {
         width: 7px;
         height: 7px;
-        border-radius: 999px;
+        border-radius: var(--m3-radius-full);
         display: inline-block;
         flex-shrink: 0;
       }
@@ -7878,11 +8147,11 @@ class PassableHvacCard extends LitElement {
       .stats-compare-chip {
         display: inline-flex;
         align-items: center;
-        border-radius: 999px;
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.22));
-        background: var(--card-background-color, rgba(128, 128, 128, 0.10));
+        border-radius: var(--m3-radius-full);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 60%, transparent);
+        background: var(--m3-surface-high);
         overflow: hidden;
-        transition: opacity 0.15s ease;
+        transition: opacity var(--m3-effects-fast);
       }
       .stats-compare-chip.hidden-series { opacity: 0.45; }
       .stats-compare-toggle {
@@ -7891,7 +8160,7 @@ class PassableHvacCard extends LitElement {
         gap: 5px;
         border: none;
         background: transparent;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
         font-family: inherit;
         font-size: 11.5px;
         font-weight: 600;
@@ -7899,54 +8168,54 @@ class PassableHvacCard extends LitElement {
         cursor: pointer;
       }
       .stats-compare-val {
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         font-variant-numeric: tabular-nums;
         font-size: 11px;
       }
       .stats-compare-jump {
         border: none;
-        border-left: 1px solid var(--divider-color, rgba(128, 128, 128, 0.18));
+        border-left: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
         background: transparent;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         font-family: inherit;
         font-size: 12px;
         font-weight: 700;
         padding: 4px 8px 4px 6px;
         cursor: pointer;
       }
-      .stats-compare-jump:hover { color: var(--primary-color, #3b82f6); }
+      .stats-compare-jump:hover { color: var(--m3-primary); }
       .stats-mini-metrics {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
       }
       .stats-mini-metric {
-        background: var(--secondary-background-color, rgba(128, 128, 128, 0.08));
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.14));
-        border-radius: 10px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
+        border-radius: var(--m3-radius-md);
         padding: 7px 9px;
         display: flex;
         flex-direction: column;
         gap: 2px;
       }
-      .mini-label { font-size: 10.5px; font-weight: 700; color: var(--secondary-text-color); }
-      .mini-val { font-size: 12.5px; font-weight: 800; color: var(--primary-text-color); font-variant-numeric: tabular-nums; }
+      .mini-label { font-size: 10.5px; font-weight: 700; color: var(--m3-on-surface-variant); }
+      .mini-val { font-size: 12.5px; font-weight: 800; color: var(--m3-on-surface); font-variant-numeric: tabular-nums; }
       .stats-balance-list, .stats-usage-list { display: flex; flex-direction: column; gap: 7px; }
       .stats-balance-row, .stats-zone-health-row {
         display: flex;
         flex-direction: column;
         gap: 5px;
         width: 100%;
-        padding: 8px 10px;
-        border-radius: 10px;
-        border: 1px solid var(--divider-color, rgba(128, 128, 128, 0.14));
-        background: var(--card-background-color, rgba(128, 128, 128, 0.08));
+        padding: 9px 11px;
+        border-radius: var(--m3-radius-md);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
+        background: var(--m3-surface-high);
         text-align: left;
         font-family: inherit;
         box-sizing: border-box;
       }
-      .stats-balance-row { cursor: pointer; transition: border-color 0.15s ease; }
-      .stats-balance-row:hover { border-color: rgba(var(--rgb-primary-color, 59, 130, 246), 0.45); }
+      .stats-balance-row { cursor: pointer; transition: border-color var(--m3-effects-fast); }
+      .stats-balance-row:hover { border-color: color-mix(in srgb, var(--m3-primary) 45%, transparent); }
       .stats-balance-top, .stats-usage-row-top {
         display: flex;
         flex-wrap: wrap;
@@ -7955,25 +8224,25 @@ class PassableHvacCard extends LitElement {
         gap: 6px;
       }
       .stats-usage-name-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
-      .stats-usage-name { font-size: 12.5px; font-weight: 700; color: var(--primary-text-color); }
-      .stats-balance-drift { font-size: 11px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
+      .stats-usage-name { font-size: 12.5px; font-weight: 700; color: var(--m3-on-surface); }
+      .stats-balance-drift { font-size: 11px; color: var(--m3-on-surface-variant); font-variant-numeric: tabular-nums; }
       .stats-balance-vals { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
-      .stats-balance-temp { font-size: 12.5px; font-weight: 700; color: var(--primary-text-color); }
+      .stats-balance-temp { font-size: 12.5px; font-weight: 700; color: var(--m3-on-surface); }
       .stats-delta-pill {
         font-size: 11px;
         font-weight: 800;
-        padding: 1px 7px;
-        border-radius: 999px;
+        padding: 1px 8px;
+        border-radius: var(--m3-radius-full);
       }
-      .stats-delta-pill.warm { background: rgba(249, 115, 22, 0.18); color: #ea580c; }
-      .stats-delta-pill.cool { background: rgba(14, 165, 233, 0.18); color: #0284c7; }
-      .stats-delta-pill.balanced { background: rgba(34, 197, 94, 0.16); color: #16a34a; }
+      .stats-delta-pill.warm { background: color-mix(in srgb, var(--m3-heat) 18%, transparent); color: var(--m3-heat); }
+      .stats-delta-pill.cool { background: color-mix(in srgb, var(--m3-cool) 18%, transparent); color: var(--m3-cool); }
+      .stats-delta-pill.balanced { background: color-mix(in srgb, var(--m3-good) 16%, transparent); color: var(--m3-good); }
       .stats-balance-track {
         position: relative;
         width: 100%;
         height: 8px;
-        border-radius: 999px;
-        background: rgba(148, 163, 184, 0.16);
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-surface-highest);
         overflow: hidden;
       }
       .stats-balance-zero {
@@ -7982,7 +8251,7 @@ class PassableHvacCard extends LitElement {
         top: 0;
         bottom: 0;
         width: 1.5px;
-        background: var(--secondary-text-color, rgba(148, 163, 184, 0.55));
+        background: color-mix(in srgb, var(--m3-on-surface-variant) 55%, transparent);
         transform: translateX(-50%);
         z-index: 2;
       }
@@ -7990,20 +8259,20 @@ class PassableHvacCard extends LitElement {
         position: absolute;
         top: 2px;
         bottom: 2px;
-        border-radius: 999px;
-        background: rgba(148, 163, 184, 0.34);
+        border-radius: var(--m3-radius-full);
+        background: color-mix(in srgb, var(--m3-on-surface-variant) 34%, transparent);
         z-index: 1;
       }
       .stats-balance-fill {
         position: absolute;
         top: 1px;
         bottom: 1px;
-        border-radius: 999px;
+        border-radius: var(--m3-radius-full);
         z-index: 3;
       }
-      .stats-balance-fill.warm { background: #f97316; }
-      .stats-balance-fill.cool { background: #38bdf8; }
-      .stats-balance-fill.balanced { background: #22c55e; }
+      .stats-balance-fill.warm { background: var(--m3-heat); }
+      .stats-balance-fill.cool { background: var(--m3-cool); }
+      .stats-balance-fill.balanced { background: var(--m3-good); }
 
       @media (max-width: 768px) {
         .popup-overlay {
@@ -8015,13 +8284,13 @@ class PassableHvacCard extends LitElement {
         .popup-content {
           width: 100%;
           max-width: 100%;
-          border-radius: var(--ha-dialog-border-radius, 24px) var(--ha-dialog-border-radius, 24px) 0 0;
+          border-radius: var(--ha-dialog-border-radius, 28px) var(--ha-dialog-border-radius, 28px) 0 0;
           border-bottom: none;
           border-left: none;
           border-right: none;
           padding-bottom: max(24px, env(safe-area-inset-bottom, 24px));
           overscroll-behavior: contain;
-          animation: ha-popup-sheet-in var(--motion-duration-medium, var(--ha-animation-duration, 300ms)) var(--motion-easing-emphasized, var(--motion-easing-standard, cubic-bezier(0.2, 0, 0, 1))) forwards;
+          animation: ha-popup-sheet-in var(--m3-spatial-default) forwards;
         }
         .popup-content.stats-modal {
           max-width: 100%;
@@ -8030,15 +8299,30 @@ class PassableHvacCard extends LitElement {
           max-height: none;
         }
         .popup-content.closing {
-          animation: ha-popup-sheet-out var(--motion-duration-short, 180ms) var(--motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) forwards;
+          animation: ha-popup-sheet-out var(--m3-effects-fast) forwards;
         }
-        .drag-handle { display: block; width: 36px; height: 5px; background-color: var(--secondary-text-color, #888); border-radius: 3px; margin: -4px auto 12px auto; flex-shrink: 0; position: sticky; top: -12px; z-index: 10; }
+        .drag-handle {
+          display: block;
+          width: 32px;
+          height: 4px;
+          background-color: var(--ha-bottom-sheet-handle-color, var(--m3-on-surface-variant));
+          opacity: 0.4;
+          border-radius: var(--m3-radius-full);
+          margin: -4px auto 12px auto;
+          flex-shrink: 0;
+          position: sticky;
+          top: -12px;
+          z-index: 10;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .popup-overlay, .popup-content {
-          animation: none !important;
-          transition: none !important;
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
         }
       }
     `;
@@ -8272,7 +8556,7 @@ class PassableHvacCardEditor extends LitElement {
     const showOverride = this[overrideStateKey] || false;
 
     return html`
-      <details class="system-editor-details" style="background:var(--secondary-background-color, rgba(128,128,128,0.08)); border:1px solid var(--divider-color, rgba(128,128,128,0.18)); border-radius:10px; padding:10px 12px;">
+      <details class="system-editor-details" style="background:var(--md-sys-color-surface-container, var(--card-background-color, rgba(128,128,128,0.08))); border:1px solid var(--md-sys-color-outline-variant, var(--divider-color, rgba(128,128,128,0.22))); border-radius:var(--md-sys-shape-corner-medium, 12px); padding:10px 12px;">
         <summary style="font-weight:600; font-size:0.9rem; cursor:pointer; display:flex; align-items:center; justify-content:space-between; color:var(--primary-color);">
           <span>System ${index + 1}: ${sys.name || sys.key || `Zone ${index + 1}`}</span>
           <span style="font-size:0.75rem; opacity:0.7;">Click to expand</span>
@@ -8341,11 +8625,11 @@ class PassableHvacCardEditor extends LitElement {
           ></ha-selector>
 
           <!-- On-demand Manual Entity Override Toggle -->
-          <div style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.05); padding:8px 10px; border-radius:8px; margin-top:4px;">
-            <span style="font-size:0.8rem; font-weight:600;">Manual Entity Overrides</span>
+          <div style="display:flex; align-items:center; justify-content:space-between; background:var(--md-sys-color-surface-container-highest, rgba(128,128,128,0.1)); padding:8px 10px; border-radius:var(--md-sys-shape-corner-small, 8px); margin-top:4px;">
+            <span style="font-size:0.8rem; font-weight:600; color:var(--md-sys-color-on-surface, var(--primary-text-color));">Manual Entity Overrides</span>
             <button
               type="button"
-              style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:white; border-radius:6px; padding:4px 8px; font-size:0.75rem; cursor:pointer;"
+              style="background:var(--md-sys-color-secondary-container, rgba(128,128,128,0.16)); border:1px solid var(--md-sys-color-outline-variant, var(--divider-color)); color:var(--md-sys-color-on-secondary-container, var(--primary-text-color)); border-radius:var(--md-sys-shape-corner-full, 999px); padding:5px 11px; font-size:0.75rem; font-weight:600; cursor:pointer;"
               @click=${() => { this[overrideStateKey] = !showOverride; this.requestUpdate(); }}
             >
               ${showOverride ? "Hide Selectors" : "➕ Add / Override Helpers"}
@@ -8501,27 +8785,31 @@ class PassableHvacCardEditor extends LitElement {
       .form-label {
         font-size: 0.9rem;
         font-weight: 600;
-        color: var(--primary-text-color, #ffffff);
+        color: var(--md-sys-color-on-surface, var(--primary-text-color));
       }
       .form-help {
         font-size: 0.75rem;
-        color: var(--secondary-text-color, #a1a1aa);
+        color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
       }
       .custom-select {
         width: 100%;
         padding: 10px 12px;
-        border-radius: 8px;
-        background: var(--card-background-color, #242426);
-        color: var(--primary-text-color, #ffffff);
-        border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.15));
+        border-radius: var(--md-sys-shape-corner-small, 8px);
+        background: var(--md-sys-color-surface-container-highest, var(--card-background-color, #fff));
+        color: var(--md-sys-color-on-surface, var(--primary-text-color));
+        border: 1px solid var(--md-sys-color-outline-variant, var(--divider-color, rgba(128, 128, 128, 0.25)));
         font-size: 0.95rem;
         outline: none;
       }
+      .custom-select:focus-visible {
+        outline: var(--wa-focus-ring, 3px solid var(--md-sys-color-secondary, var(--primary-color)));
+        outline-offset: 2px;
+      }
       .section-box {
-        background: rgba(255, 255, 255, 0.03);
-        border-radius: 12px;
-        padding: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: var(--md-sys-color-surface-container, var(--card-background-color, rgba(128, 128, 128, 0.06)));
+        border-radius: var(--md-sys-shape-corner-large, 16px);
+        padding: 14px;
+        border: 1px solid var(--md-sys-color-outline-variant, var(--divider-color, rgba(128, 128, 128, 0.18)));
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -8529,7 +8817,7 @@ class PassableHvacCardEditor extends LitElement {
       .section-box h3 {
         margin: 0 0 4px 0;
         font-size: 0.95rem;
-        color: var(--primary-color, #60a5fa);
+        color: var(--md-sys-color-primary, var(--primary-color));
       }
       ha-textfield, ha-selector {
         width: 100%;
