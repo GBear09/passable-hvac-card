@@ -1,6 +1,6 @@
 /**
  * Passable HVAC Card
- * Version: 1.5.0
+ * Version: 1.6.0
  * GitHub: https://github.com/GBear09/passable-hvac-card
  *
  * Dynamic Multi-System HVAC, Heat Pump, and Comfort Control Custom Card for Home Assistant.
@@ -8,7 +8,7 @@
  * dedicated multi-room climate & runtime statistics popup, and air filter maintenance tracking.
  */
 
-const CARD_VERSION = "1.5.0";
+const CARD_VERSION = "1.6.0";
 
 const HVAC_ROOM_PALETTE = [
   "#38bdf8",
@@ -2498,6 +2498,7 @@ class PassableHvacCard extends LitElement {
                     ${globalPresetObj && globalPresetObj.state !== "unavailable" && globalPresetObj.state !== "unknown"
                       ? html`
                           <div class="global-preset-badge" @click=${() => this._showMoreInfo(c.global_setpoint_preset)}>
+                            <ha-ripple></ha-ripple>
                             <ha-icon icon="mdi:tune-vertical" style="--mdc-icon-size:16px; margin-right:4px;"></ha-icon>
                             <span>${globalPresetObj.state}</span>
                           </div>
@@ -2515,6 +2516,7 @@ class PassableHvacCard extends LitElement {
                             title="Open HVAC & Climate Stats"
                             aria-label="Open HVAC & Climate Stats"
                           >
+                            <ha-ripple></ha-ripple>
                             <ha-icon icon="mdi:chart-line" style="--mdc-icon-size:16px;"></ha-icon>
                           </button>
                         `
@@ -2908,6 +2910,7 @@ class PassableHvacCard extends LitElement {
         @click=${() => this._showHvacModal(unitKey, "setpoints")}
         title="Tap to open controls & analytics for ${unitTitle}"
       >
+        <ha-ripple></ha-ripple>
         <div class="hvac-zone-header">
           <div class="hvac-zone-identity">
             <div class="hvac-zone-icon-wrap ${stateClass}">
@@ -2967,6 +2970,7 @@ class PassableHvacCard extends LitElement {
                         @click=${(e) => this._toggleSensorTray(e, unitKey)}
                         title="Tap to ${isExpanded ? 'hide' : 'view'} ${systemSensors.length} room sensors"
                       >
+                        <ha-ripple></ha-ripple>
                         <span>${tempRangeStr}</span>
                         <ha-icon icon="${isExpanded ? 'mdi:chevron-up' : 'mdi:chevron-down'}"></ha-icon>
                       </button>
@@ -2996,6 +3000,7 @@ class PassableHvacCard extends LitElement {
                       @click=${(e) => { e.stopPropagation(); this._showMoreInfo(s.entityId); }}
                       title="${s.name}: ${s.temp}${s.unit}${s.passiveRate ? ` (${s.passiveRate})` : ''} ${s.isLimiting ? '[Sleep Limiting Room]' : (s.isActive ? '(Active in comfort profile)' : '(Standby)')}"
                     >
+                      <ha-ripple></ha-ripple>
                       <div class="room-mini-top">
                         <span class="room-mini-dot ${s.isActive ? 'active' : 'standby'}" style="${s.isLimiting ? 'background:#f59e0b;' : ''}"></span>
                         <span class="room-mini-name">${s.cleanName}</span>
@@ -4259,6 +4264,7 @@ class PassableHvacCard extends LitElement {
           <div class="drag-handle"></div>
           <div class="popup-header">
             <button type="button" class="close-button" @click=${() => this._closeHvacModal()} aria-label="Close" title="Close">
+              <ha-ripple></ha-ripple>
               <ha-icon icon="mdi:close"></ha-icon>
             </button>
             <h3>${unitTitle} Controls</h3>
@@ -4272,6 +4278,7 @@ class PassableHvacCard extends LitElement {
                     title="Open HVAC & Climate Stats for ${unitTitle}"
                     aria-label="Open HVAC & Climate Stats"
                   >
+                    <ha-ripple></ha-ripple>
                     <ha-icon icon="mdi:chart-line" style="--mdc-icon-size:16px;"></ha-icon>
                   </button>
                 `
@@ -4302,6 +4309,7 @@ class PassableHvacCard extends LitElement {
                         aria-pressed="${isActive ? "true" : "false"}"
                         @click=${() => this._switchHvacSystem(sys.key, sys)}
                       >
+                        <ha-ripple></ha-ripple>
                         ${dotClass ? html`<span class="hvac-switch-dot ${dotClass}"></span>` : ""}
                         <ha-icon icon="${sysIcon}"></ha-icon>
                         <span class="hvac-switch-name">${sysLabel}</span>
@@ -4319,6 +4327,7 @@ class PassableHvacCard extends LitElement {
               class="popup-tab ${activeTab === 'setpoints' ? 'active-tab' : ''}"
               @click=${() => this._switchHvacTab('setpoints')}
             >
+              <ha-ripple></ha-ripple>
               <ha-icon icon="mdi:tune"></ha-icon>
               <span>Setpoints</span>
             </button>
@@ -4326,6 +4335,7 @@ class PassableHvacCard extends LitElement {
               class="popup-tab ${activeTab === 'advisor' ? 'active-tab' : ''}"
               @click=${() => this._switchHvacTab('advisor')}
             >
+              <ha-ripple></ha-ripple>
               <ha-icon icon="mdi:brain"></ha-icon>
               <span>Advisor & Comfort</span>
             </button>
@@ -4333,6 +4343,7 @@ class PassableHvacCard extends LitElement {
               class="popup-tab ${activeTab === 'filter' ? 'active-tab' : ''}"
               @click=${() => this._switchHvacTab('filter')}
             >
+              <ha-ripple></ha-ripple>
               <ha-icon icon="mdi:air-filter"></ha-icon>
               <span>Filter & Maint</span>
             </button>
@@ -4380,23 +4391,23 @@ class PassableHvacCard extends LitElement {
                               <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
                                 <div class="hero-stepper-pill compact-dual">
                                   <ha-icon icon="mdi:fire" style="--mdc-icon-size:14px; color:#f97316;"></ha-icon>
-                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep, "low")}>-</button>
+                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep, "low")}><ha-ripple></ha-ripple>-</button>
                                   <span class="hero-step-val">${Math.round(modalLowTarget)}°</span>
-                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep, "low")}>+</button>
+                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep, "low")}><ha-ripple></ha-ripple>+</button>
                                 </div>
                                 <div class="hero-stepper-pill compact-dual">
                                   <ha-icon icon="mdi:snowflake" style="--mdc-icon-size:14px; color:#38bdf8;"></ha-icon>
-                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep, "high")}>-</button>
+                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep, "high")}><ha-ripple></ha-ripple>-</button>
                                   <span class="hero-step-val">${Math.round(modalHighTarget)}°</span>
-                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep, "high")}>+</button>
+                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep, "high")}><ha-ripple></ha-ripple>+</button>
                                 </div>
                               </div>
                             `
                           : html`
                               <div class="hero-stepper-pill">
-                                <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep)}>-</button>
+                                <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep)}><ha-ripple></ha-ripple>-</button>
                                 <span class="hero-step-val">${modalTargetTemp}°F</span>
-                                <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep)}>+</button>
+                                <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep)}><ha-ripple></ha-ripple>+</button>
                               </div>
                             `}
                       </div>
@@ -4447,6 +4458,7 @@ class PassableHvacCard extends LitElement {
                                 class="hvac-mode-btn ${isActiveMode ? "active" : ""}"
                                 @click=${() => this._setHvacMode(climateId, m, companionId)}
                               >
+                                <ha-ripple></ha-ripple>
                                 ${m.toUpperCase()}
                               </button>
                             `;
@@ -4458,7 +4470,7 @@ class PassableHvacCard extends LitElement {
                     <!-- Segmented Preset Selector (routed to companion Ecobee entity when HK primary lacks presets) -->
                     <div class="passable-control-group" style="margin-top:8px;">
                       <span class="passable-group-label">Active Preset${zoneClimate.companionId ? " (Ecobee)" : ""}</span>
-                      <div class="passable-segmented-row" style="flex-wrap:wrap;">
+                      <div class="passable-segmented-row preset-wrap">
                         ${presetModes.map(
                           (p) => html`
                             <button
@@ -4466,6 +4478,7 @@ class PassableHvacCard extends LitElement {
                               style="flex:1 1 auto; min-width:58px;"
                               @click=${() => this._setHvacPresetMode(presetEntityId, p)}
                             >
+                              <ha-ripple></ha-ripple>
                               ${p === "away_indefinitely" ? "Away Indef" : p}
                             </button>
                           `
@@ -4518,9 +4531,9 @@ class PassableHvacCard extends LitElement {
                                     <span class="control-label">Min Fan Runtime</span>
                                   </div>
                                   <div class="step-controller-pill">
-                                    <button class="pill-btn" @click=${() => this._adjustFanMinOnTime(companionId, -5, fanCircId)}>-5m</button>
+                                    <button class="pill-btn" @click=${() => this._adjustFanMinOnTime(companionId, -5, fanCircId)}><ha-ripple></ha-ripple>-5m</button>
                                     <span class="pill-value">${fanMinVal} m/h</span>
-                                    <button class="pill-btn" @click=${() => this._adjustFanMinOnTime(companionId, 5, fanCircId)}>+5m</button>
+                                    <button class="pill-btn" @click=${() => this._adjustFanMinOnTime(companionId, 5, fanCircId)}><ha-ripple></ha-ripple>+5m</button>
                                   </div>
                                 </div>
                               `
@@ -4542,6 +4555,7 @@ class PassableHvacCard extends LitElement {
                       <div class="hvac-modal-sensors-grid">
                         ${modalSensors.map((s) => html`
                           <div class="hvac-modal-sensor-tile ${s.isActive ? 'active' : ''}" @click=${() => this._showMoreInfo(s.entityId)} title="${s.name}${s.passiveRate ? ` • Drift ${s.passiveRate}` : ''} (Tap for details)">
+                            <ha-ripple></ha-ripple>
                             <div class="sensor-tile-top">
                               <span class="sensor-tile-name">${s.cleanName}</span>
                               <span
@@ -4566,6 +4580,7 @@ class PassableHvacCard extends LitElement {
                   <!-- COLLAPSIBLE ACCORDION 1: PRESET TEMPERATURE SETPOINTS -->
                   <div class="passable-accordion-card ${isPresetsExpanded ? 'expanded' : ''}">
                     <div class="passable-accordion-header" @click=${(e) => this._toggleModalSection('presets_' + unitKey, e)}>
+                      <ha-ripple></ha-ripple>
                       <div class="passable-accordion-title">
                         <ha-icon icon="mdi:thermometer-cog" style="--mdc-icon-size:18px; color:var(--primary-color);"></ha-icon>
                         <div>
@@ -4613,6 +4628,7 @@ class PassableHvacCard extends LitElement {
                   <!-- COLLAPSIBLE ACCORDION 2: OVERSHOOT SETTINGS -->
                   <div class="passable-accordion-card ${isOvershootExpanded ? 'expanded' : ''}">
                     <div class="passable-accordion-header" @click=${(e) => this._toggleModalSection('overshoot_' + unitKey, e)}>
+                      <ha-ripple></ha-ripple>
                       <div class="passable-accordion-title">
                         <ha-icon icon="mdi:delta" style="--mdc-icon-size:18px; color:#fb923c;"></ha-icon>
                         <div>
@@ -4656,9 +4672,9 @@ class PassableHvacCard extends LitElement {
                                 <span>Threshold</span>
                               </div>
                               <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <button class="pill-btn" style="width:24px; height:24px; font-size:1rem;" @click=${() => this._adjustNumberEntity(heatThreshId, -0.5)}>-</button>
+                                <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(heatThreshId, -0.5)}><ha-ripple></ha-ripple>-</button>
                                 <span style="font-weight:700; font-size:0.85rem;">${heatThresh && heatThresh.state && heatThresh.state !== "unavailable" ? `${heatThresh.state} °F` : "4 °F"}</span>
-                                <button class="pill-btn" style="width:24px; height:24px; font-size:1rem;" @click=${() => this._adjustNumberEntity(heatThreshId, 0.5)}>+</button>
+                                <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(heatThreshId, 0.5)}><ha-ripple></ha-ripple>+</button>
                               </div>
                             </div>
 
@@ -4668,9 +4684,9 @@ class PassableHvacCard extends LitElement {
                                 <span>Amount</span>
                               </div>
                               <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <button class="pill-btn" style="width:24px; height:24px; font-size:1rem;" @click=${() => this._adjustNumberEntity(heatOvershootId, -0.5)}>-</button>
+                                <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(heatOvershootId, -0.5)}><ha-ripple></ha-ripple>-</button>
                                 <span style="font-weight:700; font-size:0.85rem;">${heatOvershoot && heatOvershoot.state && heatOvershoot.state !== "unavailable" ? `${heatOvershoot.state} °F` : "2 °F"}</span>
-                                <button class="pill-btn" style="width:24px; height:24px; font-size:1rem;" @click=${() => this._adjustNumberEntity(heatOvershootId, 0.5)}>+</button>
+                                <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(heatOvershootId, 0.5)}><ha-ripple></ha-ripple>+</button>
                               </div>
                             </div>
                           </div>
@@ -4687,9 +4703,9 @@ class PassableHvacCard extends LitElement {
                                 <span>Threshold</span>
                               </div>
                               <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <button class="pill-btn" style="width:24px; height:24px; font-size:1rem;" @click=${() => this._adjustNumberEntity(coolThreshId, -0.5)}>-</button>
+                                <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(coolThreshId, -0.5)}><ha-ripple></ha-ripple>-</button>
                                 <span style="font-weight:700; font-size:0.85rem;">${coolThresh && coolThresh.state && coolThresh.state !== "unavailable" ? `${coolThresh.state} °F` : "5 °F"}</span>
-                                <button class="pill-btn" style="width:24px; height:24px; font-size:1rem;" @click=${() => this._adjustNumberEntity(coolThreshId, 0.5)}>+</button>
+                                <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(coolThreshId, 0.5)}><ha-ripple></ha-ripple>+</button>
                               </div>
                             </div>
 
@@ -4699,9 +4715,9 @@ class PassableHvacCard extends LitElement {
                                 <span>Amount</span>
                               </div>
                               <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <button class="pill-btn" style="width:24px; height:24px; font-size:1rem;" @click=${() => this._adjustNumberEntity(coolOvershootId, -0.5)}>-</button>
+                                <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(coolOvershootId, -0.5)}><ha-ripple></ha-ripple>-</button>
                                 <span style="font-weight:700; font-size:0.85rem;">${coolOvershoot && coolOvershoot.state && coolOvershoot.state !== "unavailable" ? `${coolOvershoot.state} °F` : "1 °F"}</span>
-                                <button class="pill-btn" style="width:24px; height:24px; font-size:1rem;" @click=${() => this._adjustNumberEntity(coolOvershootId, 0.5)}>+</button>
+                                <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(coolOvershootId, 0.5)}><ha-ripple></ha-ripple>+</button>
                               </div>
                             </div>
                           </div>
@@ -4748,10 +4764,15 @@ class PassableHvacCard extends LitElement {
                       ? html`
                           <div class="filter-progress-wrap">
                             <div class="filter-progress-track">
-                              <div
-                                class="filter-progress-fill ${filterMetrics.isExpired ? 'danger' : (filterMetrics.isLow ? 'warn' : 'good')}"
-                                style="width:${Math.max(2, filterMetrics.percentRemaining)}%;"
-                              ></div>
+                              ${filterMetrics.percentRemaining > 0
+                                ? html`<div
+                                    class="filter-progress-fill ${filterMetrics.isExpired ? 'danger' : (filterMetrics.isLow ? 'warn' : 'good')}"
+                                    style="width:${Math.min(100, Math.max(2, filterMetrics.percentRemaining))}%;"
+                                  ></div>`
+                                : ""}
+                              ${filterMetrics.percentRemaining < 100
+                                ? html`<div class="filter-progress-rest ${filterMetrics.isExpired ? 'danger' : (filterMetrics.isLow ? 'warn' : 'good')}"></div>`
+                                : ""}
                             </div>
                             <div class="filter-progress-meta">
                               <span>${filterMetrics.usedHours}h used</span>
@@ -4796,9 +4817,9 @@ class PassableHvacCard extends LitElement {
                         <span class="control-label">Max Recommended Lifespan</span>
                       </div>
                       <div class="step-controller-pill">
-                        <button class="pill-btn" @click=${() => this._adjustFilterLifeAndHours(filterMetrics.hoursId, filterMetrics.lifeId, -25)}>-25h</button>
+                        <button class="pill-btn" @click=${() => this._adjustFilterLifeAndHours(filterMetrics.hoursId, filterMetrics.lifeId, -25)}><ha-ripple></ha-ripple>-25h</button>
                         <span class="pill-value">${Math.round(filterMetrics.maxHours)} hrs</span>
-                        <button class="pill-btn" @click=${() => this._adjustFilterLifeAndHours(filterMetrics.hoursId, filterMetrics.lifeId, 25)}>+25h</button>
+                        <button class="pill-btn" @click=${() => this._adjustFilterLifeAndHours(filterMetrics.hoursId, filterMetrics.lifeId, 25)}><ha-ripple></ha-ripple>+25h</button>
                       </div>
                     </div>
                   </div>
@@ -4828,6 +4849,7 @@ class PassableHvacCard extends LitElement {
                   </div>
 
                   <button class="recirc-button active" style="width:100%; margin-top:16px;" @click=${() => this._resetHvacFilter(unitKey, filterMetrics.hoursId, filterMetrics.lifeId)}>
+                    <ha-ripple></ha-ripple>
                     <ha-icon icon="mdi:refresh"></ha-icon>
                     <span>RESET FILTER LIFE COUNTER</span>
                   </button>
@@ -4899,6 +4921,7 @@ class PassableHvacCard extends LitElement {
                             this._ensureHistoryFetched(sys.key, sys);
                           }}
                         >
+                          <ha-ripple></ha-ripple>
                           ${(sys.name || sys.key).split("&")[0].trim()}
                         </button>
                       `
@@ -4913,6 +4936,7 @@ class PassableHvacCard extends LitElement {
               style="padding:4px 10px; font-size:0.72rem; white-space:nowrap;"
               @click=${() => { this._hvacGraphMode = 'multiday'; this.requestUpdate(); }}
             >
+              <ha-ripple></ha-ripple>
               <ha-icon icon="mdi:chart-bar" style="--mdc-icon-size:13px; margin-right:4px;"></ha-icon>
               10-Day Bar
             </button>
@@ -4921,6 +4945,7 @@ class PassableHvacCard extends LitElement {
               style="padding:4px 10px; font-size:0.72rem; white-space:nowrap;"
               @click=${() => { this._hvacGraphMode = 'timeline'; this.requestUpdate(); }}
             >
+              <ha-ripple></ha-ripple>
               <ha-icon icon="mdi:chart-timeline-variant" style="--mdc-icon-size:13px; margin-right:4px;"></ha-icon>
               Today 24h
             </button>
@@ -4931,18 +4956,19 @@ class PassableHvacCard extends LitElement {
           ? html`
               <div style="display:flex; justify-content:flex-end; align-items:center; gap:4px; margin-bottom:8px;">
                 <span style="font-size:0.65rem; color:var(--secondary-text-color); font-weight:700; margin-right:2px;">Res:</span>
-                <div class="chart-mode-toggle-group" style="padding:3px;">
+                <div class="chart-mode-toggle-group">
                   ${[5, 15, 30, 60].map(
                     (r) => html`
                       <button
                         class="hvac-tab-btn ${stepMinutes === r ? 'active' : ''}"
-                        style="padding:3px 8px; font-size:0.65rem; border-radius:7px; white-space:nowrap;"
+                        style="padding:3px 8px; font-size:0.65rem; white-space:nowrap;"
                         @click=${() => {
                           this._hvacTimelineRes = r;
                           this._selectedHvacChunkIndex = null;
                           this.requestUpdate();
                         }}
                       >
+                        <ha-ripple></ha-ripple>
                         ${r === 60 ? '1h' : r + 'm'}
                       </button>
                     `
@@ -5694,10 +5720,15 @@ class PassableHvacCard extends LitElement {
                 ${fm.percentRemaining !== null
                   ? html`
                       <div class="filter-progress-track" style="height:6px; margin-top:4px;">
-                        <div
-                          class="filter-progress-fill ${fm.isExpired ? "danger" : (fm.isLow ? "warn" : "good")}"
-                          style="width:${Math.max(2, fm.percentRemaining)}%;"
-                        ></div>
+                        ${fm.percentRemaining > 0
+                          ? html`<div
+                              class="filter-progress-fill ${fm.isExpired ? "danger" : (fm.isLow ? "warn" : "good")}"
+                              style="width:${Math.min(100, Math.max(2, fm.percentRemaining))}%;"
+                            ></div>`
+                          : ""}
+                        ${fm.percentRemaining < 100
+                          ? html`<div class="filter-progress-rest ${fm.isExpired ? "danger" : (fm.isLow ? "warn" : "good")}"></div>`
+                          : ""}
                       </div>
                     `
                   : ""}
@@ -5836,6 +5867,7 @@ class PassableHvacCard extends LitElement {
                 aria-label="Close"
                 title="Close"
               >
+                <ha-ripple></ha-ripple>
                 <ha-icon icon="mdi:close"></ha-icon>
               </button>
               <div class="hvac-stats-icon-box">
@@ -5869,6 +5901,7 @@ class PassableHvacCard extends LitElement {
                         }
                       }}
                     >
+                      <ha-ripple></ha-ripple>
                       ${opt.label}
                     </button>
                   `
@@ -5923,6 +5956,7 @@ class PassableHvacCard extends LitElement {
                       this._statsHoverIdx = {};
                     }}
                   >
+                    <ha-ripple></ha-ripple>
                     <ha-icon icon="mdi:home-thermometer-outline"></ha-icon>
                     <span class="hvac-switch-name">All Zones</span>
                     ${homeAvg.formatted ? html`<span class="hvac-switch-temp">${homeAvg.formatted}</span>` : ""}
@@ -5948,6 +5982,7 @@ class PassableHvacCard extends LitElement {
                           this._ensureHistoryFetched(sys.key, sys);
                         }}
                       >
+                        <ha-ripple></ha-ripple>
                         ${dotClass ? html`<span class="hvac-switch-dot ${dotClass}"></span>` : ""}
                         <ha-icon icon="${sysIcon}"></ha-icon>
                         <span class="hvac-switch-name">${sysLabel}</span>
@@ -5975,6 +6010,7 @@ class PassableHvacCard extends LitElement {
                     }
                   }}
                 >
+                  <ha-ripple></ha-ripple>
                   <ha-icon icon="${t.icon}"></ha-icon>
                   <span>${t.label}</span>
                 </button>
@@ -6028,6 +6064,7 @@ class PassableHvacCard extends LitElement {
                           style="padding:7px 14px;"
                           @click=${() => this._fetchClimateStats(reqHours, true)}
                         >
+                          <ha-ripple></ha-ripple>
                           Retry
                         </button>
                       </div>
@@ -6291,6 +6328,8 @@ class PassableHvacCard extends LitElement {
         color: var(--m3-cool);
       }
       .icon-circle-btn {
+        position: relative;
+        overflow: hidden;
         width: 34px;
         height: 34px;
         border-radius: var(--m3-radius-full);
@@ -6344,6 +6383,8 @@ class PassableHvacCard extends LitElement {
 
       .hvac-grid { display: flex; flex-direction: column; gap: 8px; }
       .hvac-unit-card {
+        position: relative;
+        overflow: hidden;
         background: var(--m3-surface);
         border-radius: var(--m3-radius-inner);
         padding: 11px 12px;
@@ -6531,11 +6572,13 @@ class PassableHvacCard extends LitElement {
       }
       .hvac-subtitle-dot { opacity: 0.4; flex-shrink: 0; }
       .hvac-inline-range-btn {
+        position: relative;
+        overflow: hidden;
         display: inline-flex;
         align-items: center;
         gap: 3px;
         padding: 3px 9px;
-        min-height: 26px;
+        min-height: 28px;
         border-radius: var(--m3-radius-full);
         background: var(--m3-surface-high);
         border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
@@ -6753,6 +6796,8 @@ class PassableHvacCard extends LitElement {
         to { opacity: 1; transform: translateY(0); }
       }
       .hvac-room-mini-card {
+        position: relative;
+        overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -6917,8 +6962,10 @@ class PassableHvacCard extends LitElement {
         border-radius: var(--m3-radius-full);
       }
       .hero-stepper-pill.compact-dual .hero-step-btn {
-        width: 30px;
-        height: 30px;
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        min-height: 32px;
         font-size: 1rem;
       }
       .hero-stepper-pill.compact-dual .hero-step-val {
@@ -6926,8 +6973,12 @@ class PassableHvacCard extends LitElement {
         min-width: 34px;
       }
       .hero-step-btn {
+        position: relative;
+        overflow: hidden;
         width: 38px;
         height: 38px;
+        min-width: 36px;
+        min-height: 36px;
         border-radius: var(--m3-radius-full);
         border: none;
         background: var(--m3-secondary-container);
@@ -6971,9 +7022,13 @@ class PassableHvacCard extends LitElement {
       }
       .passable-segmented-row {
         display: flex;
-        gap: 5px;
-        flex-wrap: wrap;
+        gap: 2px;
+        flex-wrap: nowrap;
         justify-content: flex-end;
+      }
+      .passable-segmented-row.preset-wrap {
+        gap: 4px;
+        flex-wrap: wrap;
       }
 
       /* Collapsible Accordions inside Modal */
@@ -6988,6 +7043,8 @@ class PassableHvacCard extends LitElement {
         border-color: color-mix(in srgb, var(--m3-primary) 42%, transparent);
       }
       .passable-accordion-header {
+        position: relative;
+        overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -7064,6 +7121,8 @@ class PassableHvacCard extends LitElement {
         gap: 8px;
       }
       .hvac-modal-sensor-tile {
+        position: relative;
+        overflow: hidden;
         background: var(--m3-surface-high);
         border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
         border-radius: var(--m3-radius-md);
@@ -7159,16 +7218,33 @@ class PassableHvacCard extends LitElement {
       }
 
       .hvac-mode-btn {
+        position: relative;
+        overflow: hidden;
         background: var(--m3-surface-highest);
         border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
         color: var(--m3-on-surface);
         padding: 7px 12px;
+        min-height: 36px;
         border-radius: var(--m3-radius-full);
         font-family: inherit;
         font-weight: 600;
         font-size: 0.76rem;
         cursor: pointer;
         transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast), border-color var(--m3-effects-fast);
+      }
+      .passable-segmented-row .hvac-mode-btn {
+        border-radius: 8px;
+      }
+      .passable-segmented-row:not(.preset-wrap) .hvac-mode-btn:first-child {
+        border-start-start-radius: var(--m3-radius-full);
+        border-end-start-radius: var(--m3-radius-full);
+      }
+      .passable-segmented-row:not(.preset-wrap) .hvac-mode-btn:last-child {
+        border-start-end-radius: var(--m3-radius-full);
+        border-end-end-radius: var(--m3-radius-full);
+      }
+      .passable-segmented-row.preset-wrap .hvac-mode-btn {
+        border-radius: 10px;
       }
       .hvac-mode-btn:hover {
         background: var(--m3-state-hover);
@@ -7177,13 +7253,18 @@ class PassableHvacCard extends LitElement {
         border-radius: var(--m3-radius-sm);
         transform: scale(0.95);
       }
-      .hvac-mode-btn.active {
+      .hvac-mode-btn.active,
+      .passable-segmented-row .hvac-mode-btn.active,
+      .passable-segmented-row.preset-wrap .hvac-mode-btn.active {
+        border-radius: var(--m3-radius-full);
         background: var(--m3-secondary-container);
         color: var(--m3-on-secondary-container) !important;
         border-color: color-mix(in srgb, var(--m3-primary) 42%, transparent);
         font-weight: 800;
       }
       .global-preset-badge {
+        position: relative;
+        overflow: hidden;
         display: flex;
         align-items: center;
         background: var(--m3-secondary-container);
@@ -7201,12 +7282,15 @@ class PassableHvacCard extends LitElement {
       }
 
       .hvac-tab-btn {
+        position: relative;
+        overflow: hidden;
         flex: 1;
-        background: transparent;
-        border: none;
+        background: var(--m3-surface-highest);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 45%, transparent);
         color: var(--m3-on-surface-variant);
-        padding: 7px 10px;
-        border-radius: var(--m3-radius-full);
+        padding: 6px 10px;
+        min-height: 32px;
+        border-radius: 6px;
         font-family: inherit;
         font-weight: 600;
         font-size: 0.75rem;
@@ -7214,15 +7298,29 @@ class PassableHvacCard extends LitElement {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast);
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast), border-color var(--m3-effects-fast);
+      }
+      .hvac-tab-btn:first-child {
+        border-start-start-radius: var(--m3-radius-full);
+        border-end-start-radius: var(--m3-radius-full);
+      }
+      .hvac-tab-btn:last-child {
+        border-start-end-radius: var(--m3-radius-full);
+        border-end-end-radius: var(--m3-radius-full);
+      }
+      .hvac-tab-btn:hover {
+        color: var(--m3-on-surface);
+        background: var(--m3-state-hover);
       }
       .hvac-tab-btn:active {
         border-radius: var(--m3-radius-sm);
         transform: scale(0.96);
       }
       .hvac-tab-btn.active {
+        border-radius: var(--m3-radius-full);
         background: var(--m3-secondary-container);
         color: var(--m3-on-secondary-container) !important;
+        border-color: color-mix(in srgb, var(--m3-primary) 40%, transparent);
         font-weight: 700;
       }
       .hvac-tab-btn.active ha-icon {
@@ -7283,12 +7381,15 @@ class PassableHvacCard extends LitElement {
         box-sizing: border-box;
       }
       .pill-btn {
+        position: relative;
+        overflow: hidden;
         background: none;
         border: none;
         color: var(--m3-on-surface);
         cursor: pointer;
         padding: 4px 8px;
-        min-height: 28px;
+        min-width: 36px;
+        min-height: 34px;
         border-radius: var(--m3-radius-full);
         display: flex;
         align-items: center;
@@ -7299,6 +7400,14 @@ class PassableHvacCard extends LitElement {
         white-space: nowrap;
         flex-shrink: 0;
         transition: background var(--m3-effects-fast), opacity var(--m3-effects-fast), border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
+      }
+      .pill-btn.compact-step {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        min-height: 32px;
+        padding: 0;
+        font-size: 1rem;
       }
       .pill-btn:hover { opacity: 1; background: var(--m3-state-hover); }
       .pill-btn:active { border-radius: var(--m3-radius-sm); transform: scale(0.92); }
@@ -7355,6 +7464,8 @@ class PassableHvacCard extends LitElement {
       .step-content p { margin: 0 0 4px 0; font-size: 0.9rem; color: var(--m3-on-surface-variant); line-height: 1.4; }
 
       .recirc-button {
+        position: relative;
+        overflow: hidden;
         display: flex; align-items: center; justify-content: center; gap: 8px;
         background: var(--m3-primary); color: var(--m3-on-primary); border: none;
         border-radius: var(--m3-radius-full); padding: 12px 20px; min-height: 44px; font-weight: 700; font-size: 0.9rem;
@@ -7489,6 +7600,8 @@ class PassableHvacCard extends LitElement {
         letter-spacing: 0;
       }
       .close-button {
+        position: relative;
+        overflow: hidden;
         background: transparent;
         border: none;
         width: 40px;
@@ -7517,18 +7630,21 @@ class PassableHvacCard extends LitElement {
       .hvac-switcher-row {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 2px;
         margin: -2px 0 4px;
         width: 100%;
         flex-shrink: 0;
         box-sizing: border-box;
       }
       .hvac-switch-pill {
+        position: relative;
+        overflow: hidden;
         display: inline-flex;
         align-items: center;
         gap: 6px;
         padding: 6px 12px;
-        border-radius: var(--m3-radius-full);
+        min-height: 36px;
+        border-radius: 8px;
         border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
         background: var(--m3-surface);
         color: var(--m3-on-surface-variant);
@@ -7540,6 +7656,14 @@ class PassableHvacCard extends LitElement {
         transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast), border-color var(--m3-effects-fast);
         user-select: none;
         max-width: 100%;
+      }
+      .hvac-switch-pill:first-child {
+        border-start-start-radius: var(--m3-radius-full);
+        border-end-start-radius: var(--m3-radius-full);
+      }
+      .hvac-switch-pill:last-child {
+        border-start-end-radius: var(--m3-radius-full);
+        border-end-end-radius: var(--m3-radius-full);
       }
       .hvac-switch-pill ha-icon {
         --mdc-icon-size: 14px;
@@ -7554,6 +7678,7 @@ class PassableHvacCard extends LitElement {
         transform: scale(0.95);
       }
       .hvac-switch-pill.active {
+        border-radius: var(--m3-radius-full);
         background: var(--m3-primary);
         border-color: var(--m3-primary);
         color: var(--m3-on-primary);
@@ -7586,16 +7711,17 @@ class PassableHvacCard extends LitElement {
       .popup-tabs {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        background: var(--m3-surface-highest);
-        padding: 4px;
-        border-radius: 20px;
-        gap: 4px;
+        background: transparent;
+        padding: 0;
+        gap: 2px;
         margin-bottom: 12px;
         width: 100%;
         flex-shrink: 0;
         box-sizing: border-box;
       }
       .popup-tab {
+        position: relative;
+        overflow: hidden;
         min-width: 0;
         display: flex;
         flex-direction: column;
@@ -7603,9 +7729,10 @@ class PassableHvacCard extends LitElement {
         justify-content: center;
         gap: 3px;
         padding: 8px 6px;
-        border-radius: 16px;
-        background: transparent;
-        border: none;
+        min-height: 40px;
+        border-radius: 8px;
+        background: var(--m3-surface-highest);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 45%, transparent);
         color: var(--m3-on-surface-variant);
         font-family: inherit;
         font-size: 0.72rem;
@@ -7613,11 +7740,18 @@ class PassableHvacCard extends LitElement {
         font-weight: 600;
         text-align: center;
         white-space: normal;
-        overflow: visible;
         cursor: pointer;
-        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast);
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast), border-color var(--m3-effects-fast);
         user-select: none;
         box-sizing: border-box;
+      }
+      .popup-tab:first-child {
+        border-start-start-radius: var(--m3-radius-full);
+        border-end-start-radius: var(--m3-radius-full);
+      }
+      .popup-tab:last-child {
+        border-start-end-radius: var(--m3-radius-full);
+        border-end-end-radius: var(--m3-radius-full);
       }
       .popup-tab ha-icon {
         --mdc-icon-size: 16px;
@@ -7632,8 +7766,10 @@ class PassableHvacCard extends LitElement {
         transform: scale(0.96);
       }
       .popup-tab.active-tab {
+        border-radius: var(--m3-radius-full);
         background: var(--m3-secondary-container);
         color: var(--m3-on-secondary-container);
+        border-color: color-mix(in srgb, var(--m3-primary) 40%, transparent);
         font-weight: 700;
         box-shadow: var(--md-sys-elevation-level1, 0 2px 6px rgba(0, 0, 0, 0.14));
       }
@@ -7711,12 +7847,11 @@ class PassableHvacCard extends LitElement {
         box-sizing: border-box;
       }
       .chart-mode-toggle-group {
-        display: flex;
-        gap: 4px;
-        background: var(--m3-surface-highest);
-        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 45%, transparent);
-        padding: 3px;
-        border-radius: var(--m3-radius-full);
+        display: inline-flex;
+        gap: 2px;
+        background: transparent;
+        border: none;
+        padding: 0;
       }
 
       .advisor-tone-badge {
@@ -7903,21 +8038,46 @@ class PassableHvacCard extends LitElement {
         margin-bottom: 12px;
       }
       .filter-progress-track {
+        display: flex;
+        align-items: center;
+        gap: 4px;
         width: 100%;
-        height: 10px;
-        border-radius: var(--m3-radius-full);
-        background: var(--m3-surface-highest);
-        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
-        overflow: hidden;
+        height: 8px;
+        background: transparent;
+        border: none;
+        overflow: visible;
       }
       .filter-progress-fill {
         height: 100%;
         border-radius: var(--m3-radius-full);
+        flex-shrink: 0;
         transition: width var(--m3-spatial-default);
       }
       .filter-progress-fill.good { background: var(--m3-good); }
       .filter-progress-fill.warn { background: var(--m3-warn); }
       .filter-progress-fill.danger { background: var(--m3-danger); }
+      .filter-progress-rest {
+        flex: 1;
+        height: 100%;
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-secondary-container);
+        position: relative;
+        min-width: 6px;
+      }
+      .filter-progress-rest::after {
+        content: "";
+        position: absolute;
+        right: 2px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 4px;
+        height: 4px;
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-primary);
+      }
+      .filter-progress-rest.good::after { background: var(--m3-good); }
+      .filter-progress-rest.warn::after { background: var(--m3-warn); }
+      .filter-progress-rest.danger::after { background: var(--m3-danger); }
       .filter-progress-meta {
         display: flex;
         justify-content: space-between;
@@ -7996,25 +8156,35 @@ class PassableHvacCard extends LitElement {
       .stats-segmented {
         display: inline-flex;
         align-items: center;
-        padding: 3px;
-        border-radius: var(--m3-radius-full);
-        background: var(--m3-surface-highest);
-        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 50%, transparent);
+        padding: 0;
+        background: transparent;
+        border: none;
         gap: 2px;
         flex-shrink: 0;
       }
       .stats-seg-btn {
-        border: none;
-        background: transparent;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 45%, transparent);
+        background: var(--m3-surface-highest);
         color: var(--m3-on-surface-variant);
         font-family: inherit;
         font-size: 11.5px;
         font-weight: 700;
         padding: 4px 10px;
-        border-radius: var(--m3-radius-full);
+        min-height: 32px;
+        border-radius: 6px;
         cursor: pointer;
-        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast);
+        transition: border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast), background var(--m3-effects-fast), color var(--m3-effects-fast), border-color var(--m3-effects-fast);
         white-space: nowrap;
+      }
+      .stats-seg-btn:first-child {
+        border-start-start-radius: var(--m3-radius-full);
+        border-end-start-radius: var(--m3-radius-full);
+      }
+      .stats-seg-btn:last-child {
+        border-start-end-radius: var(--m3-radius-full);
+        border-end-end-radius: var(--m3-radius-full);
       }
       .stats-seg-btn:hover {
         color: var(--m3-on-surface);
@@ -8025,7 +8195,9 @@ class PassableHvacCard extends LitElement {
         transform: scale(0.94);
       }
       .stats-seg-btn.active {
+        border-radius: var(--m3-radius-full);
         background: var(--m3-primary);
+        border-color: var(--m3-primary);
         color: var(--m3-on-primary);
         box-shadow: var(--md-sys-elevation-level1, 0 1px 4px rgba(0, 0, 0, 0.2));
       }
@@ -8793,16 +8965,22 @@ class PassableHvacCardEditor extends LitElement {
       }
       .custom-select {
         width: 100%;
-        padding: 10px 12px;
-        border-radius: var(--md-sys-shape-corner-small, 8px);
-        background: var(--md-sys-color-surface-container-highest, var(--card-background-color, #fff));
+        min-height: 44px;
+        padding: 8px 12px;
+        border-radius: var(--md-sys-shape-corner-extra-small, 4px);
+        background: transparent;
         color: var(--md-sys-color-on-surface, var(--primary-text-color));
-        border: 1px solid var(--md-sys-color-outline-variant, var(--divider-color, rgba(128, 128, 128, 0.25)));
+        border: 1px solid var(--md-sys-color-outline, var(--divider-color, rgba(128, 128, 128, 0.35)));
         font-size: 0.95rem;
         outline: none;
+        transition: border-color 150ms ease, outline-color 150ms ease;
+      }
+      .custom-select:focus {
+        border-color: var(--md-sys-color-primary, var(--primary-color));
+        outline: 1px solid var(--md-sys-color-primary, var(--primary-color));
       }
       .custom-select:focus-visible {
-        outline: var(--wa-focus-ring, 3px solid var(--md-sys-color-secondary, var(--primary-color)));
+        outline: 2px solid var(--md-sys-color-primary, var(--primary-color));
         outline-offset: 2px;
       }
       .section-box {
