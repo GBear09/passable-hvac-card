@@ -8,7 +8,7 @@
  * dedicated multi-room climate & runtime statistics popup, and air filter maintenance tracking.
  */
 
-const CARD_VERSION = "1.6.1";
+const CARD_VERSION = "1.7.0";
 
 const HVAC_ROOM_PALETTE = [
   "#38bdf8",
@@ -390,12 +390,23 @@ class PassableHvacCard extends LitElement {
     c.upstairs_filter_life = c.upstairs_filter_life || "number.hvac_filter_life_upstairs";
 
     c.global_setpoint_preset = c.global_setpoint_preset || "input_select.home_mode";
+    const detailMode = String(c.detail_mode || "expand").toLowerCase() === "popup" ? "popup" : "expand";
+    c.detail_mode = detailMode;
+    if (detailMode === "popup") {
+      this._expandedSensorUnits = {};
+    }
 
     this.config = c;
   }
 
   static getConfigElement() {
     return document.createElement("passable-hvac-card-editor");
+  }
+
+  static getStubConfig() {
+    return {
+      detail_mode: "expand",
+    };
   }
 
   getCardSize() {
@@ -2577,6 +2588,10 @@ class PassableHvacCard extends LitElement {
       e.stopPropagation();
       e.preventDefault();
     }
+    if (this.config?.detail_mode === "popup") {
+      this._showHvacModal(unitKey, "setpoints");
+      return;
+    }
     this._fireHaptic("light");
     if (!this._expandedSensorUnits) {
       this._expandedSensorUnits = {};
@@ -2886,10 +2901,11 @@ class PassableHvacCard extends LitElement {
 
     const unitTitle = sysConfig.name || sysConfig.title || climate.attributes?.friendly_name || title || "HVAC System";
     const hasSensors = !c.hide_sensors_on_card && !sysConfig.hide_sensors_on_card && systemSensors.length > 0;
-    const defaultExpanded = sysConfig.sensors_start_expanded === true || c.sensors_start_expanded === true;
-    const isExpanded = (this._expandedSensorUnits && this._expandedSensorUnits[unitKey] !== undefined)
+    const isPopupDetail = c.detail_mode === "popup";
+    const defaultExpanded = !isPopupDetail && (sysConfig.sensors_start_expanded === true || c.sensors_start_expanded === true);
+    const isExpanded = !isPopupDetail && ((this._expandedSensorUnits && this._expandedSensorUnits[unitKey] !== undefined)
       ? this._expandedSensorUnits[unitKey]
-      : defaultExpanded;
+      : defaultExpanded);
 
     let tempRangeStr = "";
     if (hasSensors) {
@@ -2968,11 +2984,11 @@ class PassableHvacCard extends LitElement {
                         type="button"
                         class="hvac-inline-range-btn ${isExpanded ? 'open' : ''}"
                         @click=${(e) => this._toggleSensorTray(e, unitKey)}
-                        title="Tap to ${isExpanded ? 'hide' : 'view'} ${systemSensors.length} room sensors"
+                        title="Tap to ${isPopupDetail ? 'open popup for' : (isExpanded ? 'hide' : 'view')} ${systemSensors.length} room sensors"
                       >
                         <ha-ripple></ha-ripple>
                         <span>${tempRangeStr}</span>
-                        <ha-icon icon="${isExpanded ? 'mdi:chevron-up' : 'mdi:chevron-down'}"></ha-icon>
+                        <ha-icon icon="${isPopupDetail ? 'mdi:chevron-right' : (isExpanded ? 'mdi:chevron-up' : 'mdi:chevron-down')}"></ha-icon>
                       </button>
                     `
                   : ""}
@@ -8662,6 +8678,19 @@ class PassableHvacCardEditor extends LitElement {
               <option value="4">4 Systems</option>
               <option value="5">5 Systems</option>
               <option value="6">6 Systems</option>
+            </select>
+          </div>
+
+          <!-- Item Click Behavior Selector -->
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">Item Click Behavior</label>
+            <select
+              class="custom-select"
+              .value=${c.detail_mode === "popup" ? "popup" : "expand"}
+              @change=${(e) => this._updateConfig({ ...this.config, detail_mode: e.target.value })}
+            >
+              <option value="expand">Expand Inline (Best for Phones)</option>
+              <option value="popup">Open Popup (Best for Wall Dashboards)</option>
             </select>
           </div>
 
