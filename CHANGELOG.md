@@ -5,6 +5,12 @@ All notable changes to **Passable HVAC Card** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-07
+
+### Changed
+- **detail_mode-Aware Alert Chips (`alert_layout`)**: Added `alert_layout` (`auto` | `strip` | `compact` | `badge`) defaulting to full-width `.unit-alert-strip` when `detail_mode: expand` (phones) and fixed-height single-line priority chip + `+N` (with `@container (max-width: 340px)` `.icon-corner-badge` fallback) when `detail_mode: popup` (wall panels).
+- **Deduplicated Filter & Subtitle Polish**: Suppressed redundant `Filter Overdue` health chips when `Filter 0%` is already shown (preserving overdue hours in the tooltip), and shortened idle subtitle labels (`Heat (Idle)` → `Heat`, `Cool (Idle)` → `Cool`, `Auto (Idle)` → `Auto`) and range pills so neither the zone title nor subtitle clips.
+
 ## [1.5.0] - 2026-12-01
 
 ### Added
@@ -13,8 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **HA Sections Grid Support & Resilient Lit Extraction**: Added `getGridOptions()` for modern Sections dashboards and a 4-element fallback chain for Lit prototype extraction.
 
 ### Changed
-- **Unified M3 Dialog Headers**: Standardized the close (`X`) button to the leading/left side (`40×40px` tonal-hover/press-morph circular icon button) across both the **Zone Controls** modal and the **HVAC & Climate Stats** modal.
-- **Touch Targets & Light/Dark Polish**: Upgraded modal close (`40×40px`), header/toolbar circle (`34–36px`), and temperature stepper (`38×38px` / `30×30px`) touch targets, and replaced hardcoded dark-mode colors in the card and visual editor with theme-adaptive Material 3 tokens.
+- **Unified M3 Dialog Headers**: Standardized the close (`X`) button to the leading/left side (`40Ã—40px` tonal-hover/press-morph circular icon button) across both the **Zone Controls** modal and the **HVAC & Climate Stats** modal.
+- **Touch Targets & Light/Dark Polish**: Upgraded modal close (`40Ã—40px`), header/toolbar circle (`34â€“36px`), and temperature stepper (`38Ã—38px` / `30Ã—30px`) touch targets, and replaced hardcoded dark-mode colors in the card and visual editor with theme-adaptive Material 3 tokens.
 
 ## [1.4.2] - 2026-11-23
 
@@ -31,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Dedicated HVAC & Climate Stats Popup**: Added a circular `mdi:chart-line` Stats button on the Smart Climate summary strip (and header/controls popup) that opens a dedicated multi-view analytics modal with `6h` / `24h` / `7d` timeframe selection, live Zone Scope pills (`All Zones`, `Upstairs`, `Downstairs`), 4 top KPI cards (`HOME AVG`, `TODAY RUNTIME`, `CYCLES & DRIFT`, `SPAN HVAC DRAW`), and 3 sub-views:
   - **Temperatures**: Dual-axis multi-room interactive SVG timeline showing all zone room sensors, outdoor temperature on a secondary axis, thermostat setpoints, Heating/Cooling active run shading, night bands, crosshair scrubbing, and toggleable room chips.
-  - **Room Balance**: Diverging horizontal bar chart of every room's live `±°F` deviation from its zone setpoint with window min–max range whiskers and `Active` / `Standby` / `Limiting` status tags.
+  - **Room Balance**: Diverging horizontal bar chart of every room's live `Â±Â°F` deviation from its zone setpoint with window minâ€“max range whiskers and `Active` / `Standby` / `Limiting` status tags.
   - **Runtime & Power**: Migrated **10-Day Bar** and **Today 24h** SVG runtime charts alongside per-zone **SPAN Panel** power draw, fan recirculation status, and filter life summary cards.
 - **Hybrid Recorder Telemetry Fetcher**: Fetches 6h/24h data via `history/history_during_period` and 7d hourly trends via `recorder/statistics_during_period` with automatic per-entity `history/history_during_period` fallback for sensors lacking `state_class` (such as weather temperature sensors) and attribute parsing for `weather.*` entities.
 - **Home Average Temp Summary Metric & Editor Options**: Added `Home` average temperature readout (`sensor.home_average_temperature` with zone-average fallback) directly in `.hvac-summary-strip` with responsive container-query formatting, plus `show_stats_button`, `show_home_avg_in_strip`, `home_temp_sensor`, and `stats_tap_action` config/editor support.
@@ -43,7 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed & Fixed
 - **Per-Zone Thermal Trajectory Simulation**: Updated `_renderAdvisorTabContent` with `_parseSimulationTrajectory` to read each zone's individual forward trajectory (`parsed.zones[zone]` published by `passable_climate` `v1.2.4+`) rather than plotting the averaged whole-house `plan` curve on both Upstairs and Downstairs tabs, with automatic fallback to `plan` on older engine versions.
-- **Scope Badge & Climate Outlook Alignment**: Updated the Thermal Trajectory Simulation horizon badge to show the curve scope (`Upstairs • 12h Horizon`, `Downstairs • 12h Horizon`, or `Whole House • 12h Horizon`), and aligned the Climate Outlook trend/RH chips with each zone's own trajectory and summary narrative.
+- **Scope Badge & Climate Outlook Alignment**: Updated the Thermal Trajectory Simulation horizon badge to show the curve scope (`Upstairs â€¢ 12h Horizon`, `Downstairs â€¢ 12h Horizon`, or `Whole House â€¢ 12h Horizon`), and aligned the Climate Outlook trend/RH chips with each zone's own trajectory and summary narrative.
 
 ## [1.3.8] - 2026-11-21
 
@@ -63,18 +69,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.3.5] - 2026-11-14
 
 ### Fixed & Changed
-- **HVAC Mode Transition Deadband Section**: Separated `input_number.hvac_transition_offset` out of **ASHRAE 55 COMFORT ENVELOPE** into its own **HVAC MODE TRANSITION** section on the **Advisor & Comfort** tab, replaced the misleading `"Pre-Sleep Transition Offset"` / `" min"` / `5`-step control with **Heat / Cool Transition Offset** reading the helper's `step` (`0.5`) and `unit_of_measurement` (`°F`), added a live summary of the resulting Cool→Heat / Heat→Cool mode-switch thresholds, and updated `_adjustNumberEntity` to clamp within `min`/`max` entity attributes.
+- **HVAC Mode Transition Deadband Section**: Separated `input_number.hvac_transition_offset` out of **ASHRAE 55 COMFORT ENVELOPE** into its own **HVAC MODE TRANSITION** section on the **Advisor & Comfort** tab, replaced the misleading `"Pre-Sleep Transition Offset"` / `" min"` / `5`-step control with **Heat / Cool Transition Offset** reading the helper's `step` (`0.5`) and `unit_of_measurement` (`Â°F`), added a live summary of the resulting Coolâ†’Heat / Heatâ†’Cool mode-switch thresholds, and updated `_adjustNumberEntity` to clamp within `min`/`max` entity attributes.
 
 ## [1.3.4] - 2026-11-14
 
 ### Fixed
 - **HVAC Filter Last Replaced Date**: Restored filter replacement date resolution in `_getZoneFilterMetrics` by checking `attributes.last_replaced` and `attributes.last_changed_<zone>` on both `sensor.hvac_filter_life_remaining_<zone>` and `sensor.hvac_<zone>_filter_runtime` prior to `last_reset`, normalized space-separated timestamps (`YYYY-MM-DD HH:MM:SS`) in `_formatShortDate` for Safari/iOS WebView compatibility, and surfaced `Changed <date>` in the Filter & Maint progress footer alongside a highlighted **Last Replaced** row.
-- **Popup Modal Tab Truncation**: Widened `.popup-content` (`max-width: 480px`) and replaced the single-row ellipsis tab strip with a responsive CSS grid (`4` stacked icon-above-label columns on standard screens, transitioning to a `2×2` horizontal-pill grid at `<= 460px`) so all four modal tab labels (**Setpoints**, **Stats & Power**, **Advisor & Comfort**, **Filter & Maint**) render cleanly without clipping at any screen width.
+- **Popup Modal Tab Truncation**: Widened `.popup-content` (`max-width: 480px`) and replaced the single-row ellipsis tab strip with a responsive CSS grid (`4` stacked icon-above-label columns on standard screens, transitioning to a `2Ã—2` horizontal-pill grid at `<= 460px`) so all four modal tab labels (**Setpoints**, **Stats & Power**, **Advisor & Comfort**, **Filter & Maint**) render cleanly without clipping at any screen width.
 
 ## [1.3.3] - 2026-11-14
 
 ### Added
-- **Pixel Weather–Style Climate Outlook Card**: Added a dedicated **Climate Outlook** card at the top of the **Advisor & Comfort** tab powered by `passable_climate` `v1.2.3` (`zone_outlook_summaries` / `daily_outlook_summary`) with a live client-side physics fallback (using `sensor.hvac_time_to_temp_${zone}`, `sensor.advisor_simulation_data`, and zone thermal drift). Displays a concise natural-language summary alongside quick-look pills for **Next Cycle / Active ETA**, **12h Passive Trajectory / Drift**, and **RH Trend**, and opens `input_text.hvac_advisor_prediction_message` on tap.
+- **Pixel Weatherâ€“Style Climate Outlook Card**: Added a dedicated **Climate Outlook** card at the top of the **Advisor & Comfort** tab powered by `passable_climate` `v1.2.3` (`zone_outlook_summaries` / `daily_outlook_summary`) with a live client-side physics fallback (using `sensor.hvac_time_to_temp_${zone}`, `sensor.advisor_simulation_data`, and zone thermal drift). Displays a concise natural-language summary alongside quick-look pills for **Next Cycle / Active ETA**, **12h Passive Trajectory / Drift**, and **RH Trend**, and opens `input_text.hvac_advisor_prediction_message` on tap.
 
 ### Changed
 - **Advisor Prediction Alert Banner**: Scoped the amber **Overnight Heating Predicted** banner to only appear when an actual heating alert is active (`hasHeatPrediction` or `attributes.heat_prediction_alert`), preventing day-to-day outlook messages from duplicating inside an alert box.
@@ -82,12 +88,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.3.2] - 2026-11-14
 
 ### Fixed
-- **Thermal Trajectory Simulation Axis Labels & Action Plan Text**: Upgraded the **Advisor & Comfort** trajectory chart SVG to render proper `svg`-namespaced nodes across a 5-gridline dual Y-axis (`Temp (°F)` on the left, `RH (%)` on the right) and timestamped X-axis (`+1h`..`+12h` horizon offsets and local clock hours derived from `sensor.advisor_simulation_data`). Also parsed zone-specific action plan summaries from `sensor.passable_climate_window_recommendation` `attributes.details` instead of falling back to the phase name.
+- **Thermal Trajectory Simulation Axis Labels & Action Plan Text**: Upgraded the **Advisor & Comfort** trajectory chart SVG to render proper `svg`-namespaced nodes across a 5-gridline dual Y-axis (`Temp (Â°F)` on the left, `RH (%)` on the right) and timestamped X-axis (`+1h`..`+12h` horizon offsets and local clock hours derived from `sensor.advisor_simulation_data`). Also parsed zone-specific action plan summaries from `sensor.passable_climate_window_recommendation` `attributes.details` instead of falling back to the phase name.
 
 ## [1.3.1] - 2026-11-13
 
 ### Fixed
-- **Main Card Typography & Icon Legibility**: Replaced tiny relative `rem` font sizes (`0.63rem–0.90rem`) on the consolidated main card with explicit, high-legibility `px` typography and icons matching sibling Passable cards (`16px` zone titles, `13.5px` advisor strip, mode/power subtitles, setpoints, and room temps, `12px–13px` chips and room labels, `26px` primary temperature readout) so text does not shrink under Home Assistant's `14px` root font size.
+- **Main Card Typography & Icon Legibility**: Replaced tiny relative `rem` font sizes (`0.63remâ€“0.90rem`) on the consolidated main card with explicit, high-legibility `px` typography and icons matching sibling Passable cards (`16px` zone titles, `13.5px` advisor strip, mode/power subtitles, setpoints, and room temps, `12pxâ€“13px` chips and room labels, `26px` primary temperature readout) so text does not shrink under Home Assistant's `14px` root font size.
 
 ## [1.3.0] - 2026-11-13
 
@@ -98,14 +104,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Visual Air Filter Progress**: Added remaining-life percentage badge, color-coded progress bar, cumulative runtime breakdown, and formatted last-replaced date in **Filter & Maint**.
 
 ### Changed & Fixed
-- **Dual-Entity HomeKit + Ecobee Bridge**: Automatically pairs `*_hk` HomeKit local climate control entities with companion Ecobee entities (`climate.<zone>`) for `0.1°F` current temperature precision, working `set_preset_mode` calls, `auto` ↔ `heat_cool` normalization, dual-setpoint `heat_cool` steppers, and `ecobee.set_fan_min_on_time` adjustments.
+- **Dual-Entity HomeKit + Ecobee Bridge**: Automatically pairs `*_hk` HomeKit local climate control entities with companion Ecobee entities (`climate.<zone>`) for `0.1Â°F` current temperature precision, working `set_preset_mode` calls, `auto` â†” `heat_cool` normalization, dual-setpoint `heat_cool` steppers, and `ecobee.set_fan_min_on_time` adjustments.
 - **Explicit Room Sensor & MLR Mapping**: Preserves explicitly configured hallway/dining thermostat temperature sensors (`Upstairs Hall`, `Dining / Hall`), aligns Ecobee `active_sensors` status matching, and resolves `sensor.*_heat_loss_gain_windows_*` drift entities cleanly.
 - **Rendering Performance & Theme Adaptability**: Added `shouldUpdate()` entity-level diff guard, moved history fetches out of `render()` into modal/tab lifecycle hooks, memoized chart datasets, and replaced hardcoded dark colors with Home Assistant theme-adaptive CSS variables for Light and Dark modes.
 
 ## [1.2.3] - 2026-11-13
 
 ### Fixed
-- **Target Setpoint Stepper on Integer-Quantized Thermostats**: Reads `target_temp_step` from the climate entity (falling back to `1°F` / `0.5°C` when omitted, such as on HomeKit `*_hk` entities) instead of hardcoding `±0.5` steps, preventing `+`/`-` adjustments in the Setpoints popup from getting stuck when HomeKit rounds half-degree steps back. Also clamps adjustments within `min_temp`/`max_temp` and preserves half-degree display when `target_temp_step < 1`.
+- **Target Setpoint Stepper on Integer-Quantized Thermostats**: Reads `target_temp_step` from the climate entity (falling back to `1Â°F` / `0.5Â°C` when omitted, such as on HomeKit `*_hk` entities) instead of hardcoding `Â±0.5` steps, preventing `+`/`-` adjustments in the Setpoints popup from getting stuck when HomeKit rounds half-degree steps back. Also clamps adjustments within `min_temp`/`max_temp` and preserves half-degree display when `target_temp_step < 1`.
 
 ## [1.2.2] - 2026-11-11
 
@@ -123,14 +129,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Smart Climate Engine (`passable_climate` v1.2.0) Telemetry Pills**: Auto-detects and renders optional main-card pills for post-compressor thermal coast (`Coasting`), open windows / debouncing windows (`X Windows Open` / `Window Debouncing`), and dynamic rate-derived pre-conditioning (`Pre-Cool @ HH:MM` / `Pre-Heat @ HH:MM`).
 - **Expanded Mechanical & Comfort Diagnostics**: Supports `"Idle Comfort Stall"` and `"Filter Overdue"` states from `sensor.hvac_health_status_<zone>` with human-readable `stall_reason` alert banners in the Setpoints modal.
-- **Learned Hysteresis Swing & Coast Readout**: Displays learned thermostat deadband swing and post-run coast (`Swing ±X°F • Coast Y°F (~Zm)`) inside the Setpoints Hero banner.
-- **Per-Room Passive Thermal Drift & Sleep Limiting Bedroom Indicator**: Enriches Remote Room Sensor tiles with live passive room drift rates (`+0.4°/h` / `-0.3°/h`), highlights the sleep-limiting bedroom (`Limiting`), and provides a 1-tap **Apply Offset** chip when `recommended_sleep_offset_f` is non-zero.
+- **Learned Hysteresis Swing & Coast Readout**: Displays learned thermostat deadband swing and post-run coast (`Swing Â±XÂ°F â€¢ Coast YÂ°F (~Zm)`) inside the Setpoints Hero banner.
+- **Per-Room Passive Thermal Drift & Sleep Limiting Bedroom Indicator**: Enriches Remote Room Sensor tiles with live passive room drift rates (`+0.4Â°/h` / `-0.3Â°/h`), highlights the sleep-limiting bedroom (`Limiting`), and provides a 1-tap **Apply Offset** chip when `recommended_sleep_offset_f` is non-zero.
 - **Smart Climate Advisor & Learning Section (Stats & Fan Tab)**: Compact summary card showing active model source (`InfluxDB MLR` vs `Online EWMA`), live fault-tolerant zone drift rate, learned swing/coast, and 14-day window compliance metrics.
 
 ## [1.0.5] - 2026-10-02
 
 ### Added
-- **Option 5 Thermal Range Summary Pill**: Replaced cluttered multi-row sensor badges on the main card with an ultra-compact single badge displaying sensor count and thermal spread (e.g. `[4 Sensors: 71.3° – 74.1° ▾]`).
+- **Option 5 Thermal Range Summary Pill**: Replaced cluttered multi-row sensor badges on the main card with an ultra-compact single badge displaying sensor count and thermal spread (e.g. `[4 Sensors: 71.3Â° â€“ 74.1Â° â–¾]`).
 - **Inline Expandable Sensor Tray**: Tapping the summary pill smoothly expands/collapses an inline tray displaying individual room temperature readings with participation dots (`Active` vs `Standby`).
 - **Start Sensors Expanded Toggle**: Added `sensors_start_expanded` configuration and visual editor switch (both globally and per-system) to control whether the tray is initially open or collapsed.
 - **Thermostat Sensor Filtering**: Automatically filters out redundant thermostat internal sensors (e.g. "Upstairs Thermostat") from the remote room list so only actual remote sensors are summarized. Added `exclude_thermostat_sensor` switch to override if desired.
