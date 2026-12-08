@@ -8,7 +8,7 @@
  * dedicated multi-room climate & runtime statistics popup, and air filter maintenance tracking.
  */
 
-const CARD_VERSION = "1.8.0";
+const CARD_VERSION = "1.8.1";
 
 const HVAC_ROOM_PALETTE = [
   "#38bdf8",
@@ -540,7 +540,7 @@ class PassableHvacCard extends LitElement {
     const stepAttr = parseFloat(climate?.attributes?.target_temp_step);
     if (!isNaN(stepAttr) && stepAttr > 0) return stepAttr;
     const unit = climate?.attributes?.temperature_unit || this.hass?.config?.unit_system?.temperature;
-    return unit === "Â°C" ? 0.5 : 1;
+    return unit === "°C" ? 0.5 : 1;
   }
 
   _adjustHvacTemp(climateEntity, delta, rangeBound = null) {
@@ -1459,7 +1459,7 @@ class PassableHvacCard extends LitElement {
     if (primaryVal !== null) {
       return {
         temp: Math.round(primaryVal * 10) / 10,
-        formatted: `${primaryVal.toFixed(1)}Â°`,
+        formatted: `${primaryVal.toFixed(1)}°`,
         entityId: primaryId,
       };
     }
@@ -1471,7 +1471,7 @@ class PassableHvacCard extends LitElement {
       const avg = zoneTemps.reduce((acc, v) => acc + v, 0) / zoneTemps.length;
       return {
         temp: Math.round(avg * 10) / 10,
-        formatted: `${avg.toFixed(1)}Â°`,
+        formatted: `${avg.toFixed(1)}°`,
         entityId: null,
       };
     }
@@ -2400,7 +2400,7 @@ class PassableHvacCard extends LitElement {
     if (outTemp === null) {
       outTemp = this._getNumericTempFromStateObj(weatherObj);
     }
-    const outTempStr = outTemp !== null ? `${Math.round(outTemp)}Â°` : "--";
+    const outTempStr = outTemp !== null ? `${Math.round(outTemp)}°` : "--";
     const homeAvg = this._getHomeAverageTemp(systems);
 
     const powerSummary = this._getTotalHvacPower(systems);
@@ -2420,7 +2420,7 @@ class PassableHvacCard extends LitElement {
           <span class="summary-win-label">${winMeta.text}</span>
           ${activeProfile
             ? html`
-                <span class="summary-sep">â€¢</span>
+                <span class="summary-sep">•</span>
                 <span class="summary-profile-pill" title="Active Thermal Profile">
                   <ha-icon icon="${this._getPresetIcon(activeProfile)}"></ha-icon>
                   <span>${activeProfile}</span>
@@ -2436,7 +2436,7 @@ class PassableHvacCard extends LitElement {
                   <ha-icon icon="mdi:home-thermometer-outline"></ha-icon>
                   <span class="home-avg-prefix">Home </span><span>${homeAvg.formatted}</span>
                 </span>
-                <span class="summary-sep">â€¢</span>
+                <span class="summary-sep">•</span>
               `
             : ""}
           <span class="summary-metric" title="Outdoor Temperature">
@@ -2445,7 +2445,7 @@ class PassableHvacCard extends LitElement {
           </span>
           ${powerSummary.formatted
             ? html`
-                <span class="summary-sep">â€¢</span>
+                <span class="summary-sep">•</span>
                 <span class="summary-metric ${powerSummary.watts > 350 ? 'power-active' : ''}" title="Total Live HVAC Power Draw">
                   <ha-icon icon="mdi:lightning-bolt"></ha-icon>
                   <span>${powerSummary.formatted}</span>
@@ -2456,7 +2456,7 @@ class PassableHvacCard extends LitElement {
             ? html`
                 <span
                   class="summary-alert-dot ${hasHeatPrediction ? 'heat' : 'open'}"
-                  title="${hasHeatPrediction ? 'Overnight heating recovery predicted â€” tap for details' : `${totalOpenWindows} window(s) open`}"
+                  title="${hasHeatPrediction ? 'Overnight heating recovery predicted — tap for details' : `${totalOpenWindows} window(s) open`}"
                 >
                   <ha-icon icon="${hasHeatPrediction ? 'mdi:alert-outline' : 'mdi:window-open-variant'}"></ha-icon>
                 </span>
@@ -2582,8 +2582,8 @@ class PassableHvacCard extends LitElement {
       .trim();
     // Strip possessives and room words
     name = name
-      .replace(/['â€™]s\s*room\b/gi, "")
-      .replace(/['â€™]s\b/gi, "")
+      .replace(/['’]s\s*room\b/gi, "")
+      .replace(/['’]s\b/gi, "")
       .replace(/\s*bedroom\b/gi, "")
       .replace(/\s*room\b/gi, "")
       .trim();
@@ -2708,7 +2708,7 @@ class PassableHvacCard extends LitElement {
         const st = this.hass.states[`sensor.${slug}_heat_loss_gain_windows_${suffix}`];
         if (st && st.state !== "unavailable" && st.state !== "unknown" && !isNaN(parseFloat(st.state))) {
           const val = parseFloat(st.state);
-          return `${val >= 0 ? "+" : ""}${val.toFixed(1)}Â°/h`;
+          return `${val >= 0 ? "+" : ""}${val.toFixed(1)}°/h`;
         }
       }
       return null;
@@ -2730,7 +2730,7 @@ class PassableHvacCard extends LitElement {
         const cleanName = hasCustomName ? item.name : this._getCleanRoomName(rawFriendlyName, entId);
         const rawTemp = parseFloat(stateObj.state);
         const temp = !isNaN(rawTemp) ? Math.round(rawTemp * 10) / 10 : stateObj.state;
-        const unit = stateObj.attributes.unit_of_measurement || "Â°";
+        const unit = stateObj.attributes.unit_of_measurement || "°";
         const isActive = checkSensorActive(cleanName, rawFriendlyName, entId);
         const passiveRate = resolveRoomPassiveRate(entId, cleanName, rawFriendlyName);
         const isLimiting = Boolean(limitingRoomEntity && entId === limitingRoomEntity);
@@ -2755,8 +2755,8 @@ class PassableHvacCard extends LitElement {
       const tempSensors = allStates.filter((s) =>
         s.entity_id.startsWith("sensor.") &&
         (s.attributes.device_class === "temperature" ||
-         s.attributes.unit_of_measurement === "Â°F" ||
-         s.attributes.unit_of_measurement === "Â°C")
+         s.attributes.unit_of_measurement === "°F" ||
+         s.attributes.unit_of_measurement === "°C")
       );
 
       availableSensors.forEach((sensorStr) => {
@@ -2783,7 +2783,7 @@ class PassableHvacCard extends LitElement {
         if (match) {
           const rawTemp = parseFloat(match.state);
           const temp = !isNaN(rawTemp) ? Math.round(rawTemp * 10) / 10 : match.state;
-          const unit = match.attributes.unit_of_measurement || "Â°";
+          const unit = match.attributes.unit_of_measurement || "°";
           const shortName = this._getCleanRoomName(match.attributes.friendly_name || cleanName, match.entity_id);
           const isActive = checkSensorActive(shortName || cleanName, match.attributes.friendly_name || cleanName, match.entity_id);
           const passiveRate = resolveRoomPassiveRate(match.entity_id, shortName || cleanName, match.attributes.friendly_name || cleanName);
@@ -2841,7 +2841,7 @@ class PassableHvacCard extends LitElement {
     const targetRaw = climate.attributes.temperature ?? highTarget ?? lowTarget;
     let targetDisplay = "--";
     if ((mode === "heat_cool" || mode === "auto") && lowTarget != null && highTarget != null && !isNaN(parseFloat(lowTarget)) && !isNaN(parseFloat(highTarget))) {
-      targetDisplay = `${Math.round(parseFloat(lowTarget))}â€“${Math.round(parseFloat(highTarget))}`;
+      targetDisplay = `${Math.round(parseFloat(lowTarget))}–${Math.round(parseFloat(highTarget))}`;
     } else if (targetRaw !== undefined && targetRaw !== null && !isNaN(parseFloat(targetRaw))) {
       targetDisplay = `${Math.round(parseFloat(targetRaw))}`;
     }
@@ -2924,7 +2924,7 @@ class PassableHvacCard extends LitElement {
       if (validTemps.length > 0) {
         const minTemp = Math.min(...validTemps).toFixed(1);
         const maxTemp = Math.max(...validTemps).toFixed(1);
-        tempRangeStr = (minTemp === maxTemp) ? `${minTemp}Â°` : `${minTemp}â€“${maxTemp}Â°`;
+        tempRangeStr = (minTemp === maxTemp) ? `${minTemp}°` : `${minTemp}–${maxTemp}°`;
       }
     }
 
@@ -2947,7 +2947,7 @@ class PassableHvacCard extends LitElement {
     }
     if (filterMetrics.isAlert) {
       const pctStr = filterMetrics.percentRemaining != null ? `${filterMetrics.percentRemaining}%` : "Low";
-      const baseTip = `Air filter life ${filterMetrics.percentRemaining != null ? filterMetrics.percentRemaining + "%" : "low"} â€” tap to manage`;
+      const baseTip = `Air filter life ${filterMetrics.percentRemaining != null ? filterMetrics.percentRemaining + "%" : "low"} — tap to manage`;
       unitChips.push({
         severity: filterMetrics.isExpired ? 3 : 2,
         cls: filterMetrics.isExpired ? "danger" : "warning",
@@ -3014,7 +3014,7 @@ class PassableHvacCard extends LitElement {
     `;
     const topChip = unitChips[0] || null;
     const badgeCls = topChip ? (topChip.cls === "danger" ? "danger" : (topChip.cls === "warning" ? "warning" : (topChip.cls === "info" ? "info" : "neutral"))) : "neutral";
-    const badgeTitle = unitChips.map((ch) => ch.label).join(" â€¢ ");
+    const badgeTitle = unitChips.map((ch) => ch.label).join(" • ");
     const badgeText = unitChips.length > 1 ? String(unitChips.length) : "!";
 
     return html`
@@ -3061,7 +3061,7 @@ class PassableHvacCard extends LitElement {
                   : ""}
                 ${hasSensors && tempRangeStr
                   ? html`
-                      <span class="hvac-subtitle-dot">â€¢</span>
+                      <span class="hvac-subtitle-dot">•</span>
                       <button
                         type="button"
                         class="hvac-inline-range-btn ${isExpanded ? 'open' : ''}"
@@ -3079,10 +3079,10 @@ class PassableHvacCard extends LitElement {
           </div>
 
           <div class="hvac-zone-primary">
-            <div class="hvac-zone-current-temp">${currentTemp}Â°</div>
+            <div class="hvac-zone-current-temp">${currentTemp}°</div>
             <div class="hvac-zone-target-row">
-              <span class="hvac-target-val">Set ${targetDisplay}Â°</span>
-              <span class="hvac-target-sep">â€¢</span>
+              <span class="hvac-target-val">Set ${targetDisplay}°</span>
+              <span class="hvac-target-sep">•</span>
               <span class="hvac-humidity-inline">${humidity}%</span>
             </div>
           </div>
@@ -3111,7 +3111,7 @@ class PassableHvacCard extends LitElement {
                         <span class="room-mini-dot ${s.isActive ? 'active' : 'standby'}" style="${s.isLimiting ? 'background:#f59e0b;' : ''}"></span>
                         <span class="room-mini-name">${s.cleanName}</span>
                       </div>
-                      <span class="room-mini-temp">${typeof s.temp === 'number' ? s.temp.toFixed(1) : s.temp}Â°</span>
+                      <span class="room-mini-temp">${typeof s.temp === 'number' ? s.temp.toFixed(1) : s.temp}°</span>
                     </div>
                   `
                 )}
@@ -3140,7 +3140,7 @@ class PassableHvacCard extends LitElement {
                 <div class="step-controller-pill preset-stepper">
                   <ha-icon icon="mdi:fire" style="--mdc-icon-size:14px; color:#f97316; flex-shrink:0;"></ha-icon>
                   <button class="pill-btn preset-step-btn" @click=${() => this._adjustNumberEntity(heatEntityId, -1)} aria-label="Decrease ${label} heat"><ha-ripple></ha-ripple>-</button>
-                  <span class="pill-value" style="font-size:0.98rem; font-weight:700; min-width:28px; text-align:center; color:var(--primary-text-color);">${Math.round(parseFloat(heatObj.state))}Â°</span>
+                  <span class="pill-value" style="font-size:0.98rem; font-weight:700; min-width:28px; text-align:center; color:var(--primary-text-color);">${Math.round(parseFloat(heatObj.state))}°</span>
                   <button class="pill-btn preset-step-btn" @click=${() => this._adjustNumberEntity(heatEntityId, 1)} aria-label="Increase ${label} heat"><ha-ripple></ha-ripple>+</button>
                 </div>
               `
@@ -3150,7 +3150,7 @@ class PassableHvacCard extends LitElement {
                 <div class="step-controller-pill preset-stepper">
                   <ha-icon icon="mdi:snowflake" style="--mdc-icon-size:14px; color:#38bdf8; flex-shrink:0;"></ha-icon>
                   <button class="pill-btn preset-step-btn" @click=${() => this._adjustNumberEntity(coolEntityId, -1)} aria-label="Decrease ${label} cool"><ha-ripple></ha-ripple>-</button>
-                  <span class="pill-value" style="font-size:0.98rem; font-weight:700; min-width:28px; text-align:center; color:var(--primary-text-color);">${Math.round(parseFloat(coolObj.state))}Â°</span>
+                  <span class="pill-value" style="font-size:0.98rem; font-weight:700; min-width:28px; text-align:center; color:var(--primary-text-color);">${Math.round(parseFloat(coolObj.state))}°</span>
                   <button class="pill-btn preset-step-btn" @click=${() => this._adjustNumberEntity(coolEntityId, 1)} aria-label="Increase ${label} cool"><ha-ripple></ha-ripple>+</button>
                 </div>
               `
@@ -3564,11 +3564,11 @@ class PassableHvacCard extends LitElement {
     else ttY = activeHourData.indoorY > 80 ? 12 : 90;
 
     const yGridLabels = {
-      top: `${maxGridTemp}Â°`,
-      midHigh: `${Math.round(minGridTemp + tempSpan * 0.75)}Â°`,
-      mid: `${Math.round(minGridTemp + tempSpan * 0.5)}Â°`,
-      midLow: `${Math.round(minGridTemp + tempSpan * 0.25)}Â°`,
-      bottom: `${minGridTemp}Â°`,
+      top: `${maxGridTemp}°`,
+      midHigh: `${Math.round(minGridTemp + tempSpan * 0.75)}°`,
+      mid: `${Math.round(minGridTemp + tempSpan * 0.5)}°`,
+      midLow: `${Math.round(minGridTemp + tempSpan * 0.25)}°`,
+      bottom: `${minGridTemp}°`,
     };
 
     const activeBands = [];
@@ -3745,7 +3745,7 @@ class PassableHvacCard extends LitElement {
         text: `${actionVerb}${etaSuffix}`,
         tone: hvacAction === "heating" ? "warm" : "cool",
       });
-      const tempPhrase = currTemp !== null ? ` (${currTemp.toFixed(1)}Â°F` + (targetTemp !== null ? ` â†’ ${targetTemp.toFixed(1)}Â°F)` : ")") : "";
+      const tempPhrase = currTemp !== null ? ` (${currTemp.toFixed(1)}°F` + (targetTemp !== null ? ` → ${targetTemp.toFixed(1)}°F)` : ")") : "";
       cycleSentence = `${unitTitle}${tempPhrase} is actively ${hvacAction}${etaSuffix}.`;
     } else if (tttAttrs.pre_condition_needed && tttAttrs.pre_condition_start_time) {
       const preMode = String(tttAttrs.pre_condition_mode || "condition").toLowerCase();
@@ -3754,7 +3754,7 @@ class PassableHvacCard extends LitElement {
         text: `Pre-${preMode} @ ${tttAttrs.pre_condition_start_time}`,
         tone: preMode === "heat" ? "warm" : "cool",
       });
-      cycleSentence = `${unitTitle}${currTemp !== null ? ` is ${currTemp.toFixed(1)}Â°F` : ""}; pre-${preMode} starts at ${tttAttrs.pre_condition_start_time}.`;
+      cycleSentence = `${unitTitle}${currTemp !== null ? ` is ${currTemp.toFixed(1)}°F` : ""}; pre-${preMode} starts at ${tttAttrs.pre_condition_start_time}.`;
     } else if (nextTime) {
       const modeName = nextMode === "heat" ? "heat" : (nextMode === "cool" ? "cool" : "cycle");
       const minsPart = nextMins !== null ? ` (~${nextMins}m)` : "";
@@ -3763,8 +3763,8 @@ class PassableHvacCard extends LitElement {
         text: `Next ${modeName} ${nextTime}${minsPart}`,
         tone: nextMode === "heat" ? "warm" : (nextMode === "cool" ? "cool" : "neutral"),
       });
-      const tempStr = currTemp !== null ? ` is ${currTemp.toFixed(1)}Â°F` : "";
-      const trigStr = nextTrigger !== null ? ` at ${nextTrigger.toFixed(1)}Â°F` : "";
+      const tempStr = currTemp !== null ? ` is ${currTemp.toFixed(1)}°F` : "";
+      const trigStr = nextTrigger !== null ? ` at ${nextTrigger.toFixed(1)}°F` : "";
       cycleSentence = `${unitTitle}${tempStr}; next ${modeName} expected around ${nextTime}${minsPart}${trigStr}.`;
     } else {
       chips.push({
@@ -3772,7 +3772,7 @@ class PassableHvacCard extends LitElement {
         text: "Holding steady",
         tone: "neutral",
       });
-      cycleSentence = `${unitTitle}${currTemp !== null ? ` is holding steady near ${currTemp.toFixed(1)}Â°F` : " is holding steady"}.`;
+      cycleSentence = `${unitTitle}${currTemp !== null ? ` is holding steady near ${currTemp.toFixed(1)}°F` : " is holding steady"}.`;
     }
 
     let driftSentence = "";
@@ -3783,7 +3783,7 @@ class PassableHvacCard extends LitElement {
       const horizonHrs = simPoints.length;
       chips.push({
         icon: deltaT >= 0 ? "mdi:trending-up" : "mdi:trending-down",
-        text: `${horizonHrs}h: ${startPt.temp.toFixed(1)}Â° â†’ ${endPt.temp.toFixed(1)}Â° (${deltaT >= 0 ? "+" : ""}${deltaT.toFixed(1)}Â°)`,
+        text: `${horizonHrs}h: ${startPt.temp.toFixed(1)}° → ${endPt.temp.toFixed(1)}° (${deltaT >= 0 ? "+" : ""}${deltaT.toFixed(1)}°)`,
         tone: "neutral",
       });
 
@@ -3792,7 +3792,7 @@ class PassableHvacCard extends LitElement {
         const deltaH = Math.round(endPt.humidity - startPt.humidity);
         chips.push({
           icon: "mdi:water-percent",
-          text: `RH ${Math.round(startPt.humidity)}% â†’ ${Math.round(endPt.humidity)}% (${deltaH >= 0 ? "+" : ""}${deltaH}%)`,
+          text: `RH ${Math.round(startPt.humidity)}% → ${Math.round(endPt.humidity)}% (${deltaH >= 0 ? "+" : ""}${deltaH}%)`,
           tone: "rh",
         });
         rhPart = deltaH === 0
@@ -3802,14 +3802,14 @@ class PassableHvacCard extends LitElement {
 
       const outObj = this._getEntity("sensor.outside_temperature") || this._getEntity("sensor.outdoor_temperature");
       const outTempVal = outObj && !isNaN(parseFloat(outObj.state)) ? Math.round(parseFloat(outObj.state)) : null;
-      const outPart = outTempVal !== null ? ` with ${outTempVal}Â°F outside` : "";
+      const outPart = outTempVal !== null ? ` with ${outTempVal}°F outside` : "";
       const driftVerb = Math.abs(deltaT) < 0.4 ? "stays nearly flat near" : (deltaT > 0 ? "warms passively toward" : "drifts gently toward");
-      driftSentence = `Passive ${horizonHrs}h outlook ${driftVerb} ${endPt.temp.toFixed(1)}Â°F (${deltaT >= 0 ? "+" : ""}${deltaT.toFixed(1)}Â°F)${rhPart}${outPart}.`;
+      driftSentence = `Passive ${horizonHrs}h outlook ${driftVerb} ${endPt.temp.toFixed(1)}°F (${deltaT >= 0 ? "+" : ""}${deltaT.toFixed(1)}°F)${rhPart}${outPart}.`;
     } else if (zoneRateObj && zoneRateObj.state && !isNaN(parseFloat(zoneRateObj.state))) {
       const rateVal = parseFloat(zoneRateObj.state);
       chips.push({
         icon: rateVal >= 0 ? "mdi:trending-up" : "mdi:trending-down",
-        text: `Drift ${rateVal >= 0 ? "+" : ""}${rateVal.toFixed(2)}Â°/h`,
+        text: `Drift ${rateVal >= 0 ? "+" : ""}${rateVal.toFixed(2)}°/h`,
         tone: "neutral",
       });
     }
@@ -3817,7 +3817,7 @@ class PassableHvacCard extends LitElement {
     const fallbackSummary = rawServerText || [cycleSentence, driftSentence || winReason].filter(Boolean).join(" ");
     return {
       summaryText: fallbackSummary,
-      badgeText: rawServerText ? "Physics AI â€¢ 15m" : "Live Physics",
+      badgeText: rawServerText ? "Physics AI • 15m" : "Live Physics",
       chips,
     };
   }
@@ -3891,11 +3891,11 @@ class PassableHvacCard extends LitElement {
     const hasTransOffset = Boolean(transOffsetObj && transOffsetObj.state !== "unavailable" && transOffsetObj.state !== "unknown");
     const transStepAttr = parseFloat(transOffsetObj?.attributes?.step);
     const transStep = !isNaN(transStepAttr) && transStepAttr > 0 ? transStepAttr : 0.5;
-    const transUnit = transOffsetObj?.attributes?.unit_of_measurement || "Â°F";
+    const transUnit = transOffsetObj?.attributes?.unit_of_measurement || "°F";
     const transVal = parseFloat(transOffsetObj?.state);
     const transSubtext = (!isNaN(transVal) && bandMin !== null && bandMax !== null)
-      ? `Mode-switch buffer outside comfort limits (Cool â†’ Heat < ${(bandMin - transVal).toFixed(1)}${transUnit} â€¢ Heat â†’ Cool > ${(bandMax + transVal).toFixed(1)}${transUnit})`
-      : "Mode-switch hysteresis buffer preventing rapid Heat â†” Cool transitions.";
+      ? `Mode-switch buffer outside comfort limits (Cool → Heat < ${(bandMin - transVal).toFixed(1)}${transUnit} • Heat → Cool > ${(bandMax + transVal).toFixed(1)}${transUnit})`
+      : "Mode-switch hysteresis buffer preventing rapid Heat ↔ Cool transitions.";
 
     let complianceText = "N/A";
     if (complianceSensorObj && complianceSensorObj.state !== "unavailable" && complianceSensorObj.state !== "unknown" && !isNaN(parseFloat(complianceSensorObj.state))) {
@@ -3933,7 +3933,7 @@ class PassableHvacCard extends LitElement {
 
       const tempTicks = yGridPositions.map((y, idx) => ({
         y,
-        label: `${yMax - idx * stepT}Â°`,
+        label: `${yMax - idx * stepT}°`,
       }));
 
       const tempPath = "M " + simPoints.map((p, i) => `${toX(i).toFixed(1)} ${toY(p.temp).toFixed(1)}`).join(" L ");
@@ -3982,7 +3982,7 @@ class PassableHvacCard extends LitElement {
 
       simSvgHtml = html`
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72rem; margin-bottom:6px; color:var(--secondary-text-color);">
-          <span>Start <strong style="color:var(--primary-text-color);">${startPt.temp.toFixed(1)}Â°F</strong> â†’ Horizon <strong style="color:${deltaT >= 0 ? '#fb923c' : '#38bdf8'};">${endPt.temp.toFixed(1)}Â°F</strong> (${deltaT >= 0 ? "+" : ""}${deltaT.toFixed(1)}Â°)</span>
+          <span>Start <strong style="color:var(--primary-text-color);">${startPt.temp.toFixed(1)}°F</strong> → Horizon <strong style="color:${deltaT >= 0 ? '#fb923c' : '#38bdf8'};">${endPt.temp.toFixed(1)}°F</strong> (${deltaT >= 0 ? "+" : ""}${deltaT.toFixed(1)}°)</span>
           <span style="display:flex; align-items:center; gap:8px;">
             <span style="display:inline-flex; align-items:center; gap:3px;"><span style="width:8px; height:2px; background:#38bdf8; display:inline-block;"></span>Temp</span>
             ${hasHum ? html`<span style="display:inline-flex; align-items:center; gap:3px;"><span style="width:8px; height:2px; background:#a855f7; display:inline-block;"></span>RH</span>` : ""}
@@ -3990,7 +3990,7 @@ class PassableHvacCard extends LitElement {
         </div>
         <div style="width:100%; aspect-ratio: 2.18 / 1;">
           <svg viewBox="0 0 340 156" style="width:100%; height:100%; overflow:visible;">
-            <text x="4" y="11" fill="#38bdf8" font-size="9.5" font-weight="700">Temp (Â°F)</text>
+            <text x="4" y="11" fill="#38bdf8" font-size="9.5" font-weight="700">Temp (°F)</text>
             ${hasHum ? svg`<text x="336" y="11" fill="#a855f7" font-size="9.5" font-weight="700" text-anchor="end">RH (%)</text>` : ""}
             ${bandTopY !== null && bandBotY !== null
               ? svg`<rect x="${plotLeft}" y="${Math.min(bandTopY, bandBotY)}" width="${plotWidth}" height="${Math.max(2, Math.abs(bandBotY - bandTopY))}" fill="rgba(34,197,94,0.10)" rx="4"/>`
@@ -4092,7 +4092,7 @@ class PassableHvacCard extends LitElement {
         ${winReason || activeProfStr
           ? html`
               <div style="font-size:0.76rem; color:var(--secondary-text-color); line-height:1.4; margin-bottom:8px;">
-                ${activeProfStr ? html`<span style="font-weight:700; color:var(--primary-text-color);">Profile: ${activeProfStr}</span>${winReason ? " â€¢ " : ""}` : ""}
+                ${activeProfStr ? html`<span style="font-weight:700; color:var(--primary-text-color);">Profile: ${activeProfStr}</span>${winReason ? " • " : ""}` : ""}
                 ${winReason}
               </div>
             `
@@ -4113,7 +4113,7 @@ class PassableHvacCard extends LitElement {
         <!-- Psychrometric Telemetry Row -->
         <div class="hvac-psychro-row">
           <div class="psychro-pill" @click=${() => this._showMoreInfo(`sensor.${zone}_enthalpy_delta`)}>
-            <span class="psychro-label">${unitTitle.split("&")[0].trim()} Î”h</span>
+            <span class="psychro-label">${unitTitle.split("&")[0].trim()} Δh</span>
             <span class="psychro-val">${fmtNum(zoneEnthalpyDeltaObj, 1, zoneEnthalpyDeltaObj?.attributes?.unit_of_measurement || "")}</span>
           </div>
           <div class="psychro-pill" @click=${() => this._showMoreInfo("sensor.outdoor_specific_enthalpy")}>
@@ -4122,7 +4122,7 @@ class PassableHvacCard extends LitElement {
           </div>
           <div class="psychro-pill" @click=${() => this._showMoreInfo(`sensor.${zone}_absolute_humidity`)}>
             <span class="psychro-label">In / Out AH</span>
-            <span class="psychro-val">${fmtNum(zoneAhObj, 1)} / ${fmtNum(outAhObj, 1, outAhObj?.attributes?.unit_of_measurement || "g/mÂ³")}</span>
+            <span class="psychro-val">${fmtNum(zoneAhObj, 1)} / ${fmtNum(outAhObj, 1, outAhObj?.attributes?.unit_of_measurement || "g/m³")}</span>
           </div>
         </div>
       </div>
@@ -4134,7 +4134,7 @@ class PassableHvacCard extends LitElement {
             <ha-icon icon="mdi:chart-bell-curve-cumulative" style="--mdc-icon-size:18px; color:#38bdf8;"></ha-icon>
             <span>THERMAL TRAJECTORY SIMULATION</span>
           </div>
-          ${simPoints.length >= 2 ? html`<span class="passable-count-pill">${simScopeLabel ? `${simScopeLabel} â€¢ ` : ""}${simPoints.length}h Horizon</span>` : ""}
+          ${simPoints.length >= 2 ? html`<span class="passable-count-pill">${simScopeLabel ? `${simScopeLabel} • ` : ""}${simPoints.length}h Horizon</span>` : ""}
         </div>
         ${simSvgHtml}
       </div>
@@ -4175,7 +4175,7 @@ class PassableHvacCard extends LitElement {
             <span class="stat-block-label">ZONE DRIFT</span>
             <span class="stat-block-val" style="font-size:1.05rem; color:#0284c7;">
               ${(zoneRateObj && zoneRateObj.state && !isNaN(parseFloat(zoneRateObj.state)))
-                ? `${parseFloat(zoneRateObj.state) >= 0 ? "+" : ""}${parseFloat(zoneRateObj.state).toFixed(2)}Â°/h`
+                ? `${parseFloat(zoneRateObj.state) >= 0 ? "+" : ""}${parseFloat(zoneRateObj.state).toFixed(2)}°/h`
                 : "--"}
             </span>
           </div>
@@ -4183,7 +4183,7 @@ class PassableHvacCard extends LitElement {
             <span class="stat-block-label">SWING / COAST</span>
             <span class="stat-block-val" style="font-size:0.95rem; color:#d97706;">
               ${hasLearnedSwingCoast
-                ? `Â±${parseFloat(learnedSwing).toFixed(1)}Â° / ${learnedCoastMag !== undefined && learnedCoastMag !== null && !isNaN(parseFloat(learnedCoastMag)) ? `${parseFloat(learnedCoastMag).toFixed(1)}Â°` : "--"}`
+                ? `±${parseFloat(learnedSwing).toFixed(1)}° / ${learnedCoastMag !== undefined && learnedCoastMag !== null && !isNaN(parseFloat(learnedCoastMag)) ? `${parseFloat(learnedCoastMag).toFixed(1)}°` : "--"}`
                 : "--"}
             </span>
           </div>
@@ -4218,11 +4218,11 @@ class PassableHvacCard extends LitElement {
             <span>ASHRAE 55 COMFORT ENVELOPE</span>
           </div>
         </div>
-        ${this._renderComfortStepperRow("Comfort Temp Min", "mdi:thermometer-chevron-down", "number.passable_climate_comfort_temp_min", 0.5, "Â°F", "#38bdf8")}
-        ${this._renderComfortStepperRow("Comfort Temp Max", "mdi:thermometer-chevron-up", "number.passable_climate_comfort_temp_max", 0.5, "Â°F", "#fb923c")}
+        ${this._renderComfortStepperRow("Comfort Temp Min", "mdi:thermometer-chevron-down", "number.passable_climate_comfort_temp_min", 0.5, "°F", "#38bdf8")}
+        ${this._renderComfortStepperRow("Comfort Temp Max", "mdi:thermometer-chevron-up", "number.passable_climate_comfort_temp_max", 0.5, "°F", "#fb923c")}
         ${this._renderComfortStepperRow("Humidity Min", "mdi:water-minus", "number.passable_climate_comfort_humidity_min", 1, "%", "#0284c7")}
         ${this._renderComfortStepperRow("Humidity Max", "mdi:water-plus", "number.passable_climate_comfort_humidity_max", 1, "%", "#6366f1")}
-        ${this._renderComfortStepperRow("Dew Point Max", "mdi:weather-fog", "number.passable_climate_comfort_dew_point_max", 0.5, "Â°F", "#14b8a6")}
+        ${this._renderComfortStepperRow("Dew Point Max", "mdi:weather-fog", "number.passable_climate_comfort_dew_point_max", 0.5, "°F", "#14b8a6")}
       </div>
 
       ${hasTransOffset
@@ -4396,7 +4396,7 @@ class PassableHvacCard extends LitElement {
                 <div class="hvac-switcher-row" role="group" aria-label="Switch HVAC system">
                   ${modalSystems.map((sys) => {
                     const sysClimate = this._resolveZoneClimate(sys.key, sys);
-                    const sysTempStr = sysClimate.currentTemp !== null ? `${sysClimate.currentTemp.toFixed(1)}Â°` : "";
+                    const sysTempStr = sysClimate.currentTemp !== null ? `${sysClimate.currentTemp.toFixed(1)}°` : "";
                     const sysAction = String(sysClimate.controlObj?.attributes?.hvac_action || "").toLowerCase();
                     const dotClass = sysAction === "heating"
                       ? "heating"
@@ -4464,14 +4464,14 @@ class PassableHvacCard extends LitElement {
                       <div class="hero-current-col">
                         <span class="hero-col-label">CURRENT INDOOR</span>
                         <div class="hero-current-val-row">
-                          <span class="hero-current-temp">${modalCurrentTemp}Â°</span>
+                          <span class="hero-current-temp">${modalCurrentTemp}°</span>
                           ${modalHumidity !== null
                             ? html`<span class="hero-current-hum"><ha-icon icon="mdi:water-percent"></ha-icon>${modalHumidity}%</span>`
                             : ""}
                         </div>
                         <div class="hero-status-badges">
                           ${modalTimeStr
-                            ? html`<span class="passable-badge ${modalHvacAction === 'heating' ? 'badge-heat' : 'badge-cool'}"><ha-icon icon="mdi:clock-fast"></ha-icon>${modalTimeStr} to ${modalTargetTemp}Â°</span>`
+                            ? html`<span class="passable-badge ${modalHvacAction === 'heating' ? 'badge-heat' : 'badge-cool'}"><ha-icon icon="mdi:clock-fast"></ha-icon>${modalTimeStr} to ${modalTargetTemp}°</span>`
                             : html`<span class="passable-badge badge-neutral">${modalHvacAction === 'heating' ? 'Heating Active' : modalHvacAction === 'cooling' ? 'Cooling Active' : (modalNextCycleMode && modalNextCycleTime ? `Next ${modalNextCycleMode === 'cool' ? 'Cool' : 'Heat'} ~${modalNextCycleTime}` : 'Holding Target')}</span>`}
                           ${modalOvershootOn
                             ? html`<span class="passable-badge badge-overshoot"><ha-icon icon="mdi:delta"></ha-icon>Overshoot Active</span>`
@@ -4483,7 +4483,7 @@ class PassableHvacCard extends LitElement {
                                   title="Learned Thermostat Hysteresis Swing & Post-Run Thermal Coast"
                                 >
                                   <ha-icon icon="mdi:sine-wave"></ha-icon>
-                                  Swing Â±${parseFloat(learnedSwing).toFixed(1)}Â°F${learnedCoastMag !== undefined && learnedCoastMag !== null && !isNaN(parseFloat(learnedCoastMag)) ? ` â€¢ Coast ${parseFloat(learnedCoastMag).toFixed(1)}Â°F` : ""}${learnedCoastDur ? ` (~${Math.round(parseFloat(learnedCoastDur))}m)` : ""}
+                                  Swing ±${parseFloat(learnedSwing).toFixed(1)}°F${learnedCoastMag !== undefined && learnedCoastMag !== null && !isNaN(parseFloat(learnedCoastMag)) ? ` • Coast ${parseFloat(learnedCoastMag).toFixed(1)}°F` : ""}${learnedCoastDur ? ` (~${Math.round(parseFloat(learnedCoastDur))}m)` : ""}
                                 </span>
                               `
                             : ""}
@@ -4498,13 +4498,13 @@ class PassableHvacCard extends LitElement {
                                 <div class="hero-stepper-pill compact-dual">
                                   <ha-icon icon="mdi:fire" style="--mdc-icon-size:14px; color:#f97316;"></ha-icon>
                                   <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep, "low")}><ha-ripple></ha-ripple>-</button>
-                                  <span class="hero-step-val">${Math.round(modalLowTarget)}Â°</span>
+                                  <span class="hero-step-val">${Math.round(modalLowTarget)}°</span>
                                   <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep, "low")}><ha-ripple></ha-ripple>+</button>
                                 </div>
                                 <div class="hero-stepper-pill compact-dual">
                                   <ha-icon icon="mdi:snowflake" style="--mdc-icon-size:14px; color:#38bdf8;"></ha-icon>
                                   <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep, "high")}><ha-ripple></ha-ripple>-</button>
-                                  <span class="hero-step-val">${Math.round(modalHighTarget)}Â°</span>
+                                  <span class="hero-step-val">${Math.round(modalHighTarget)}°</span>
                                   <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep, "high")}><ha-ripple></ha-ripple>+</button>
                                 </div>
                               </div>
@@ -4512,7 +4512,7 @@ class PassableHvacCard extends LitElement {
                           : html`
                               <div class="hero-stepper-pill">
                                 <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep)}><ha-ripple></ha-ripple>-</button>
-                                <span class="hero-step-val">${modalTargetTemp}Â°F</span>
+                                <span class="hero-step-val">${modalTargetTemp}°F</span>
                                 <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep)}><ha-ripple></ha-ripple>+</button>
                               </div>
                             `}
@@ -4537,16 +4537,16 @@ class PassableHvacCard extends LitElement {
                                 <span>Sleep Comfort Advisory${sleepLimitingRoom ? ` (${sleepLimitingRoom})` : ""}</span>
                               </div>
                               <div style="color:var(--secondary-text-color); font-size:0.7rem;">
-                                ${sleepOffsetReason || `Recommended ${sleepOffsetF > 0 ? `+${sleepOffsetF}` : sleepOffsetF}Â°F thermostat offset for limiting bedroom`}
+                                ${sleepOffsetReason || `Recommended ${sleepOffsetF > 0 ? `+${sleepOffsetF}` : sleepOffsetF}°F thermostat offset for limiting bedroom`}
                               </div>
                             </div>
                             <button
                               class="hvac-mode-btn active"
                               style="padding:5px 10px; font-size:0.72rem; white-space:nowrap; flex-shrink:0;"
                               @click=${() => this._adjustHvacTemp(climateId, sleepOffsetF)}
-                              title="Apply ${sleepOffsetF > 0 ? `+${sleepOffsetF}` : sleepOffsetF}Â°F offset to ${unitTitle}"
+                              title="Apply ${sleepOffsetF > 0 ? `+${sleepOffsetF}` : sleepOffsetF}°F offset to ${unitTitle}"
                             >
-                              Apply ${sleepOffsetF > 0 ? `+${sleepOffsetF}` : sleepOffsetF}Â°F
+                              Apply ${sleepOffsetF > 0 ? `+${sleepOffsetF}` : sleepOffsetF}°F
                             </button>
                           </div>
                         `
@@ -4660,7 +4660,7 @@ class PassableHvacCard extends LitElement {
                       </div>
                       <div class="hvac-modal-sensors-grid">
                         ${modalSensors.map((s) => html`
-                          <div class="hvac-modal-sensor-tile ${s.isActive ? 'active' : ''}" @click=${() => this._showMoreInfo(s.entityId)} title="${s.name}${s.passiveRate ? ` â€¢ Drift ${s.passiveRate}` : ''} (Tap for details)">
+                          <div class="hvac-modal-sensor-tile ${s.isActive ? 'active' : ''}" @click=${() => this._showMoreInfo(s.entityId)} title="${s.name}${s.passiveRate ? ` • Drift ${s.passiveRate}` : ''} (Tap for details)">
                             <ha-ripple></ha-ripple>
                             <div class="sensor-tile-top">
                               <span class="sensor-tile-name">${s.cleanName}</span>
@@ -4672,7 +4672,7 @@ class PassableHvacCard extends LitElement {
                               </span>
                             </div>
                             <div style="display:flex; justify-content:space-between; align-items:baseline; gap:4px;">
-                              <div class="sensor-tile-temp">${typeof s.temp === 'number' ? s.temp.toFixed(1) : s.temp}Â°</div>
+                              <div class="sensor-tile-temp">${typeof s.temp === 'number' ? s.temp.toFixed(1) : s.temp}°</div>
                               ${s.passiveRate
                                 ? html`<span style="font-size:0.65rem; font-weight:700; color:var(--secondary-text-color);">${s.passiveRate}</span>`
                                 : ""}
@@ -4740,7 +4740,7 @@ class PassableHvacCard extends LitElement {
                         <div>
                           <div class="accordion-main-text">Overshoot Settings</div>
                           <div class="accordion-sub-text">
-                            ${modalOvershootOn ? "Currently Active â€¢ " : "Standby â€¢ "}Heat ${heatOvershoot && heatOvershoot.state !== "unavailable" ? `+${heatOvershoot.state}Â°F` : "+2Â°F"} / Cool ${coolOvershoot && coolOvershoot.state !== "unavailable" ? `-${coolOvershoot.state}Â°F` : "-1Â°F"}
+                            ${modalOvershootOn ? "Currently Active • " : "Standby • "}Heat ${heatOvershoot && heatOvershoot.state !== "unavailable" ? `+${heatOvershoot.state}°F` : "+2°F"} / Cool ${coolOvershoot && coolOvershoot.state !== "unavailable" ? `-${coolOvershoot.state}°F` : "-1°F"}
                           </div>
                         </div>
                       </div>
@@ -4779,7 +4779,7 @@ class PassableHvacCard extends LitElement {
                               </div>
                               <div style="display:flex; justify-content:space-between; align-items:center;">
                                 <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(heatThreshId, -0.5)}><ha-ripple></ha-ripple>-</button>
-                                <span style="font-weight:700; font-size:0.85rem;">${heatThresh && heatThresh.state && heatThresh.state !== "unavailable" ? `${heatThresh.state} Â°F` : "4 Â°F"}</span>
+                                <span style="font-weight:700; font-size:0.85rem;">${heatThresh && heatThresh.state && heatThresh.state !== "unavailable" ? `${heatThresh.state} °F` : "4 °F"}</span>
                                 <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(heatThreshId, 0.5)}><ha-ripple></ha-ripple>+</button>
                               </div>
                             </div>
@@ -4791,7 +4791,7 @@ class PassableHvacCard extends LitElement {
                               </div>
                               <div style="display:flex; justify-content:space-between; align-items:center;">
                                 <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(heatOvershootId, -0.5)}><ha-ripple></ha-ripple>-</button>
-                                <span style="font-weight:700; font-size:0.85rem;">${heatOvershoot && heatOvershoot.state && heatOvershoot.state !== "unavailable" ? `${heatOvershoot.state} Â°F` : "2 Â°F"}</span>
+                                <span style="font-weight:700; font-size:0.85rem;">${heatOvershoot && heatOvershoot.state && heatOvershoot.state !== "unavailable" ? `${heatOvershoot.state} °F` : "2 °F"}</span>
                                 <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(heatOvershootId, 0.5)}><ha-ripple></ha-ripple>+</button>
                               </div>
                             </div>
@@ -4810,7 +4810,7 @@ class PassableHvacCard extends LitElement {
                               </div>
                               <div style="display:flex; justify-content:space-between; align-items:center;">
                                 <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(coolThreshId, -0.5)}><ha-ripple></ha-ripple>-</button>
-                                <span style="font-weight:700; font-size:0.85rem;">${coolThresh && coolThresh.state && coolThresh.state !== "unavailable" ? `${coolThresh.state} Â°F` : "5 Â°F"}</span>
+                                <span style="font-weight:700; font-size:0.85rem;">${coolThresh && coolThresh.state && coolThresh.state !== "unavailable" ? `${coolThresh.state} °F` : "5 °F"}</span>
                                 <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(coolThreshId, 0.5)}><ha-ripple></ha-ripple>+</button>
                               </div>
                             </div>
@@ -4822,7 +4822,7 @@ class PassableHvacCard extends LitElement {
                               </div>
                               <div style="display:flex; justify-content:space-between; align-items:center;">
                                 <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(coolOvershootId, -0.5)}><ha-ripple></ha-ripple>-</button>
-                                <span style="font-weight:700; font-size:0.85rem;">${coolOvershoot && coolOvershoot.state && coolOvershoot.state !== "unavailable" ? `${coolOvershoot.state} Â°F` : "1 Â°F"}</span>
+                                <span style="font-weight:700; font-size:0.85rem;">${coolOvershoot && coolOvershoot.state && coolOvershoot.state !== "unavailable" ? `${coolOvershoot.state} °F` : "1 °F"}</span>
                                 <button class="pill-btn compact-step" @click=${() => this._adjustNumberEntity(coolOvershootId, 0.5)}><ha-ripple></ha-ripple>+</button>
                               </div>
                             </div>
@@ -5097,7 +5097,7 @@ class PassableHvacCard extends LitElement {
                 </div>
                 <div class="passable-stat-block">
                   <span class="stat-block-label">AVG OUTDOOR</span>
-                  <span class="stat-block-val" style="color:var(--primary-text-color);">${activeDay.avgTemp}<small>Â°F</small></span>
+                  <span class="stat-block-val" style="color:var(--primary-text-color);">${activeDay.avgTemp}<small>°F</small></span>
                 </div>
               </div>
 
@@ -5192,7 +5192,7 @@ class PassableHvacCard extends LitElement {
                   <div style="font-size:0.65rem; color:var(--secondary-text-color);">Today ${isHeatingSeason ? 'Heating' : 'Cooling'} (${activeHourData.timeLabel})</div>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; font-size:0.65rem; font-weight:600;">
-                  <span style="color:var(--primary-text-color); display:flex; align-items:center; gap:3px;"><span style="display:inline-block; width:8px; height:2px; background:var(--primary-text-color);"></span> Outdoor (${liveOutdoorTempStr}Â°F)</span>
+                  <span style="color:var(--primary-text-color); display:flex; align-items:center; gap:3px;"><span style="display:inline-block; width:8px; height:2px; background:var(--primary-text-color);"></span> Outdoor (${liveOutdoorTempStr}°F)</span>
                   <span style="color:#ca8a04; display:flex; align-items:center; gap:3px;"><span style="display:inline-block; width:8px; height:2px; background:#eab308;"></span> Setpoint</span>
                   <span style="color:#0284c7; display:flex; align-items:center; gap:3px;"><span style="display:inline-block; width:8px; height:2px; background:#38bdf8;"></span> Indoor</span>
                   <span style="color:${isHeatingSeason ? '#ea580c' : '#0284c7'}; display:flex; align-items:center; gap:3px;"><span style="display:inline-block; width:6px; height:6px; background:${isHeatingSeason ? 'rgba(234,88,12,0.5)' : 'rgba(2,132,199,0.5)'}; border-radius:2px;"></span> Active</span>
@@ -5249,12 +5249,12 @@ class PassableHvacCard extends LitElement {
                   <g transform="translate(${ttX}, ${ttY})">
                     <rect x="0" y="0" width="${activeRunRangeStr ? 144 : 126}" height="${activeRunRangeStr ? 52 : 44}" rx="6" fill="rgba(15,23,42,0.95)" stroke="rgba(148,163,184,0.4)" stroke-width="1.2"/>
                     <text x="7" y="13" fill="#f8fafc" font-size="9" font-weight="700">${activeHourData.timeLabel}</text>
-                    <text x="${activeRunRangeStr ? 137 : 119}" y="13" fill="#38bdf8" font-size="9" font-weight="800" text-anchor="end">In: ${activeHourData.indoorTemp}Â°F</text>
+                    <text x="${activeRunRangeStr ? 137 : 119}" y="13" fill="#38bdf8" font-size="9" font-weight="800" text-anchor="end">In: ${activeHourData.indoorTemp}°F</text>
                     <text x="7" y="26" fill="${activeHourData.isActive ? (isHeatingSeason ? '#f97316' : '#38bdf8') : '#94a3b8'}" font-size="8" font-weight="600">
                       ${activeHourData.isActive ? (isHeatingSeason ? 'Heating Active' : 'Cooling Active') : 'Idle'}
                     </text>
-                    <text x="${activeRunRangeStr ? 137 : 119}" y="26" fill="#eab308" font-size="8.5" font-weight="800" text-anchor="end">Set: ${activeHourData.setpoint}Â°F</text>
-                    <text x="7" y="37" fill="#cbd5e1" font-size="8" font-weight="500">Out: ${activeHourData.outdoorTemp}Â°F</text>
+                    <text x="${activeRunRangeStr ? 137 : 119}" y="26" fill="#eab308" font-size="8.5" font-weight="800" text-anchor="end">Set: ${activeHourData.setpoint}°F</text>
+                    <text x="7" y="37" fill="#cbd5e1" font-size="8" font-weight="500">Out: ${activeHourData.outdoorTemp}°F</text>
                     ${activeRunRangeStr ? svg`<text x="7" y="47" fill="#38bdf8" font-size="7.5" font-weight="700">Ran ${activeRunRangeStr}</text>` : ''}
                   </g>
 
@@ -5382,7 +5382,7 @@ class PassableHvacCard extends LitElement {
             }}
           >
             <span class="stats-legend-dash" style="border-color:#94a3b8;"></span>
-            <span>Outdoor${data?.outdoor?.liveTemp != null ? ` (${data.outdoor.liveTemp}Â°)` : ""}</span>
+            <span>Outdoor${data?.outdoor?.liveTemp != null ? ` (${data.outdoor.liveTemp}°)` : ""}</span>
           </button>
           <button
             type="button"
@@ -5402,7 +5402,7 @@ class PassableHvacCard extends LitElement {
           class="stats-tune-btn"
           @click=${() => this._showHvacModal(controlsUnitKey, "setpoints")}
         >
-          Zone Controls â†’
+          Zone Controls →
         </button>
       </div>
 
@@ -5412,30 +5412,30 @@ class PassableHvacCard extends LitElement {
             ? html`
                 <span class="stats-scrub-time">${this._formatStatsTooltipTime(hoverTs, data.hours)}</span>
                 ${hoverOutdoorVal != null
-                  ? html`<span class="stats-scrub-item">Out: <strong>${hoverOutdoorVal}Â°</strong></span>`
+                  ? html`<span class="stats-scrub-item">Out: <strong>${hoverOutdoorVal}°</strong></span>`
                   : ""}
                 ${this._statsShowSetpoint !== false
                   ? visibleZones.map((z) => {
                       const sp = z.setpointSeries?.[hoverIdx];
                       if (sp == null) return "";
-                      return html`<span class="stats-scrub-item" style="color:#eab308;">${visibleZones.length > 1 ? `${z.name.split("&")[0].trim()} ` : ""}Set: <strong>${sp}Â°</strong></span>`;
+                      return html`<span class="stats-scrub-item" style="color:#eab308;">${visibleZones.length > 1 ? `${z.name.split("&")[0].trim()} ` : ""}Set: <strong>${sp}°</strong></span>`;
                     })
                   : ""}
                 ${hoverRooms.slice(0, 4).map(
                   (e) => html`
                     <span class="stats-scrub-item">
                       <span class="stats-legend-dot" style="background:${e.sensor.color};"></span>
-                      ${e.sensor.cleanName}: <strong>${e.val}Â°</strong>
+                      ${e.sensor.cleanName}: <strong>${e.val}°</strong>
                     </span>
                   `
                 )}
               `
             : html`
                 <span class="stats-scrub-hint">
-                  Hover or drag chart to inspect readings â€¢ Tap chips below to isolate rooms
+                  Hover or drag chart to inspect readings • Tap chips below to isolate rooms
                 </span>
                 ${data?.outdoor?.min != null && data?.outdoor?.max != null
-                  ? html`<span class="stats-scrub-summary">Out ${data.outdoor.min}Â°â€“${data.outdoor.max}Â°</span>`
+                  ? html`<span class="stats-scrub-summary">Out ${data.outdoor.min}°–${data.outdoor.max}°</span>`
                   : ""}
               `}
         </div>
@@ -5490,7 +5490,7 @@ class PassableHvacCard extends LitElement {
             const y = toIndoorY(t);
             return svg`
               <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${padLeft + plotW}" y2="${y.toFixed(1)}" stroke="rgba(148, 163, 184, 0.16)" stroke-dasharray="3 3" stroke-width="1"></line>
-              <text x="${padLeft - 5}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--secondary-text-color)" font-size="9.5">${t}Â°</text>
+              <text x="${padLeft - 5}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--secondary-text-color)" font-size="9.5">${t}°</text>
             `;
           })}
 
@@ -5498,7 +5498,7 @@ class PassableHvacCard extends LitElement {
             ? outdoorAxis.ticks.map((t) => {
                 const y = toOutdoorY(t);
                 return svg`
-                  <text x="${padLeft + plotW + 5}" y="${(y + 3.5).toFixed(1)}" text-anchor="start" fill="#94a3b8" font-size="9">${t}Â°</text>
+                  <text x="${padLeft + plotW + 5}" y="${(y + 3.5).toFixed(1)}" text-anchor="start" fill="#94a3b8" font-size="9">${t}°</text>
                 `;
               })
             : ""}
@@ -5584,7 +5584,7 @@ class PassableHvacCard extends LitElement {
                 >
                   <span class="stats-legend-dot" style="background:${s.color};"></span>
                   <span>${s.cleanName}</span>
-                  <span class="stats-compare-val">${s.currentTemp !== null ? `${s.currentTemp.toFixed(1)}Â°` : "--"}</span>
+                  <span class="stats-compare-val">${s.currentTemp !== null ? `${s.currentTemp.toFixed(1)}°` : "--"}</span>
                 </button>
                 <button
                   type="button"
@@ -5592,7 +5592,7 @@ class PassableHvacCard extends LitElement {
                   @click=${() => this._showMoreInfo(s.entityId)}
                   title="Open ${s.cleanName} entity history"
                 >
-                  â†—
+                  ↗
                 </button>
               </div>
             `;
@@ -5650,16 +5650,16 @@ class PassableHvacCard extends LitElement {
       <div class="stats-mini-metrics" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
         <div class="stats-mini-metric">
           <span class="mini-label">Warmest Room</span>
-          <span class="mini-val" style="color:#f97316;">${warmest.cleanName} (${warmest.currentTemp.toFixed(1)}Â°)</span>
+          <span class="mini-val" style="color:#f97316;">${warmest.cleanName} (${warmest.currentTemp.toFixed(1)}°)</span>
         </div>
         <div class="stats-mini-metric">
           <span class="mini-label">Coolest Room</span>
-          <span class="mini-val" style="color:#38bdf8;">${coolest.cleanName} (${coolest.currentTemp.toFixed(1)}Â°)</span>
+          <span class="mini-val" style="color:#38bdf8;">${coolest.cleanName} (${coolest.currentTemp.toFixed(1)}°)</span>
         </div>
         <div class="stats-mini-metric">
-          <span class="mini-label">Home Spread â€¢ Avg Î”</span>
+          <span class="mini-label">Home Spread • Avg Δ</span>
           <span class="mini-val">
-            Î”${spread.toFixed(1)}Â°${meanDelta !== null ? ` â€¢ ${meanDelta >= 0 ? "+" : ""}${meanDelta.toFixed(1)}Â°` : ""}
+            Δ${spread.toFixed(1)}°${meanDelta !== null ? ` • ${meanDelta >= 0 ? "+" : ""}${meanDelta.toFixed(1)}°` : ""}
           </span>
         </div>
       </div>
@@ -5683,7 +5683,7 @@ class PassableHvacCard extends LitElement {
               </div>
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 ${zm.liveSetpoint != null
-                  ? html`<span class="zone-inline-chip neutral">Set ${zm.liveSetpoint}Â°F</span>`
+                  ? html`<span class="zone-inline-chip neutral">Set ${zm.liveSetpoint}°F</span>`
                   : ""}
                 <span class="zone-inline-chip ${zm.action === "heating" ? "warning" : (zm.action === "cooling" ? "info" : "neutral")}">${actLabel}</span>
               </div>
@@ -5710,7 +5710,7 @@ class PassableHvacCard extends LitElement {
                     type="button"
                     class="stats-balance-row"
                     @click=${() => this._showMoreInfo(s.entityId)}
-                    title="${s.name} â€” tap for entity history"
+                    title="${s.name} — tap for entity history"
                   >
                     <div class="stats-balance-top">
                       <div class="stats-usage-name-wrap">
@@ -5724,9 +5724,9 @@ class PassableHvacCard extends LitElement {
                           : ""}
                       </div>
                       <div class="stats-balance-vals">
-                        <span class="stats-balance-temp">${s.currentTemp.toFixed(1)}Â°F</span>
+                        <span class="stats-balance-temp">${s.currentTemp.toFixed(1)}°F</span>
                         ${d != null
-                          ? html`<span class="stats-delta-pill ${toneClass}">${d >= 0 ? "+" : ""}${d.toFixed(1)}Â°</span>`
+                          ? html`<span class="stats-delta-pill ${toneClass}">${d >= 0 ? "+" : ""}${d.toFixed(1)}°</span>`
                           : ""}
                       </div>
                     </div>
@@ -5807,7 +5807,7 @@ class PassableHvacCard extends LitElement {
                       @click=${() => this._showHvacModal(sys.key, "setpoints")}
                       title="Open Zone Controls to adjust Fan Recirculation"
                     >
-                      Fan ${recircOn ? "Active" : "Standby"}${b.fanMinVal != null ? ` â€¢ ${b.fanMinVal}m/h` : ""}
+                      Fan ${recircOn ? "Active" : "Standby"}${b.fanMinVal != null ? ` • ${b.fanMinVal}m/h` : ""}
                     </button>
                     ${fm.percentRemaining !== null
                       ? html`
@@ -5856,14 +5856,14 @@ class PassableHvacCard extends LitElement {
                   class="stats-tune-btn"
                   @click=${() => this._showHvacModal(runtimeZoneKey, "setpoints")}
                 >
-                  Open Zone Controls â†’
+                  Open Zone Controls →
                 </button>
                 <button
                   type="button"
                   class="stats-tune-btn"
                   @click=${() => this._showHvacModal(runtimeZoneKey, "advisor")}
                 >
-                  Advisor & Comfort â†’
+                  Advisor & Comfort →
                 </button>
               </div>
             </div>
@@ -5900,7 +5900,7 @@ class PassableHvacCard extends LitElement {
       .map((s) => s.currentTemp)
       .filter((t) => typeof t === "number" && !isNaN(t));
     const spreadSub = scopeSensorsLive.length >= 2
-      ? `Spread Î”${(Math.max(...scopeSensorsLive) - Math.min(...scopeSensorsLive)).toFixed(1)}Â° (${Math.min(...scopeSensorsLive).toFixed(1)}â€“${Math.max(...scopeSensorsLive).toFixed(1)}Â°)`
+      ? `Spread Δ${(Math.max(...scopeSensorsLive) - Math.min(...scopeSensorsLive)).toFixed(1)}° (${Math.min(...scopeSensorsLive).toFixed(1)}–${Math.max(...scopeSensorsLive).toFixed(1)}°)`
       : (activeSys?.name || "All rooms");
 
     const sumHeat = Math.round(scopeBundles.reduce((a, x) => a + (x.bundle.liveHeatToday || 0), 0) * 10) / 10;
@@ -5922,9 +5922,9 @@ class PassableHvacCard extends LitElement {
       })
       .filter((v) => v !== null);
     const cyclesSub = activeEquipList.length > 0
-      ? activeEquipList.join(" â€¢ ")
+      ? activeEquipList.join(" • ")
       : (driftVals.length > 0
-          ? `Drift ${driftVals[0] >= 0 ? "+" : ""}${driftVals[0].toFixed(2)}Â°/h`
+          ? `Drift ${driftVals[0] >= 0 ? "+" : ""}${driftVals[0].toFixed(2)}°/h`
           : "Idle");
 
     const totalPowerSummary = this._statsZone === "all"
@@ -5937,12 +5937,12 @@ class PassableHvacCard extends LitElement {
     const singlePower = scopeBundles[0]?.bundle?.zonePower;
     const anyRecircOn = scopeBundles.some((x) => x.bundle.fanCircActiveObj?.state === "on");
     const powerSub = this._statsZone !== "all" && singlePower
-      ? `AH ${singlePower.airHandlerW != null ? Math.round(singlePower.airHandlerW) : "--"}W â€¢ Cond ${singlePower.condenserW != null ? Math.round(singlePower.condenserW) : "--"}W`
+      ? `AH ${singlePower.airHandlerW != null ? Math.round(singlePower.airHandlerW) : "--"}W • Cond ${singlePower.condenserW != null ? Math.round(singlePower.condenserW) : "--"}W`
       : (scopeBundles.length > 1
           ? scopeBundles.map((x) => {
               const tag = x.sys.key === "downstairs" ? "Dn" : (x.sys.key === "upstairs" ? "Up" : (x.sys.key || "").slice(0, 2));
               return `${tag} ${x.bundle.zonePower.formatted || "--"}`;
-            }).join(" â€¢ ") + (anyRecircOn ? " â€¢ Recirc" : "")
+            }).join(" • ") + (anyRecircOn ? " • Recirc" : "")
           : (anyRecircOn ? "Fan Recirc Active" : "SPAN Total"));
 
     const tabs = [
@@ -5982,7 +5982,7 @@ class PassableHvacCard extends LitElement {
               <div>
                 <h3>HVAC & Climate Stats</h3>
                 <div class="popup-header-sub">
-                  Last ${hoursLabel} â€¢ ${modalSystems.length} Zone${modalSystems.length === 1 ? "" : "s"}${sensorCount > 0 ? ` â€¢ ${sensorCount} Sensors` : ""}
+                  Last ${hoursLabel} • ${modalSystems.length} Zone${modalSystems.length === 1 ? "" : "s"}${sensorCount > 0 ? ` • ${sensorCount} Sensors` : ""}
                 </div>
               </div>
             </div>
@@ -6069,7 +6069,7 @@ class PassableHvacCard extends LitElement {
                   </button>
                   ${modalSystems.map((sys) => {
                     const sc = this._resolveZoneClimate(sys.key, sys);
-                    const sysTempStr = sc.currentTemp !== null ? `${sc.currentTemp.toFixed(1)}Â°` : "";
+                    const sysTempStr = sc.currentTemp !== null ? `${sc.currentTemp.toFixed(1)}°` : "";
                     const sysAction = String(sc.controlObj?.attributes?.hvac_action || "").toLowerCase();
                     const dotClass = sysAction === "heating" ? "heating" : sysAction === "cooling" ? "cooling" : sysAction === "fan" ? "fan" : "";
                     const sysLabel = (sys.name || sys.key).split("&")[0].trim();
@@ -6128,13 +6128,13 @@ class PassableHvacCard extends LitElement {
             <div class="hvac-kpi-grid">
               <div class="hvac-kpi-card">
                 <span class="kpi-label">${this._statsZone === "all" ? "HOME AVG" : `${(activeSys?.name || this._statsZone).split("&")[0].trim().toUpperCase()} AVG`}</span>
-                <span class="kpi-val">${scopeTempVal !== null ? `${scopeTempVal.toFixed(1)}Â°F` : "--"}</span>
+                <span class="kpi-val">${scopeTempVal !== null ? `${scopeTempVal.toFixed(1)}°F` : "--"}</span>
                 <span class="kpi-sub">${spreadSub}</span>
               </div>
               <div class="hvac-kpi-card">
                 <span class="kpi-label">TODAY RUNTIME</span>
                 <span class="kpi-val">${sumHeat > 0 ? `${sumHeat}h H` : (sumCool > 0 ? `${sumCool}h C` : "0.0h")}</span>
-                <span class="kpi-sub">${sumFan !== null ? `Fan ${sumFan}h â€¢ ${sumHeat}h H/${sumCool}h C` : `${sumHeat}h Heat â€¢ ${sumCool}h Cool`}</span>
+                <span class="kpi-sub">${sumFan !== null ? `Fan ${sumFan}h • ${sumHeat}h H/${sumCool}h C` : `${sumHeat}h Heat • ${sumCool}h Cool`}</span>
               </div>
               <div class="hvac-kpi-card">
                 <span class="kpi-label">CYCLES & DRIFT</span>
@@ -6185,7 +6185,7 @@ class PassableHvacCard extends LitElement {
                         ${data.recorderAvailable === false
                           ? html`
                               <div class="stats-warn-banner">
-                                Recorder history unavailable â€” showing live sensor snapshots only.
+                                Recorder history unavailable — showing live sensor snapshots only.
                               </div>
                             `
                           : ""}
@@ -6759,7 +6759,7 @@ class PassableHvacCard extends LitElement {
         transform: scale(0.95);
       }
 
-      /* Right Primary Readout: Big 0.1Â°F Temp + Set & Humidity Subline */
+      /* Right Primary Readout: Big 0.1°F Temp + Set & Humidity Subline */
       .hvac-zone-primary {
         display: flex;
         flex-direction: column;
@@ -9015,7 +9015,7 @@ class PassableHvacCardEditor extends LitElement {
               style="background:var(--md-sys-color-secondary-container, rgba(128,128,128,0.16)); border:1px solid var(--md-sys-color-outline-variant, var(--divider-color)); color:var(--md-sys-color-on-secondary-container, var(--primary-text-color)); border-radius:var(--md-sys-shape-corner-full, 999px); padding:5px 11px; font-size:0.75rem; font-weight:600; cursor:pointer;"
               @click=${() => { this[overrideStateKey] = !showOverride; this.requestUpdate(); }}
             >
-              ${showOverride ? "Hide Selectors" : "âž• Add / Override Helpers"}
+              ${showOverride ? "Hide Selectors" : "➕ Add / Override Helpers"}
             </button>
           </div>
 
