@@ -1,6 +1,6 @@
 /**
  * Passable HVAC Card
- * Version: 1.6.1
+ * Version: 1.9.0
  * GitHub: https://github.com/GBear09/passable-hvac-card
  *
  * Dynamic Multi-System HVAC, Heat Pump, and Comfort Control Custom Card for Home Assistant.
@@ -8,7 +8,7 @@
  * dedicated multi-room climate & runtime statistics popup, and air filter maintenance tracking.
  */
 
-const CARD_VERSION = "1.8.1";
+const CARD_VERSION = "1.9.0";
 
 const HVAC_ROOM_PALETTE = [
   "#38bdf8",
@@ -73,6 +73,7 @@ class PassableHvacCard extends LitElement {
       _statsShowSetpoint: { state: true },
       _statsHoverIdx: { state: true },
       _statsRuntimeZone: { state: true },
+      _statsBalanceMode: { state: true },
     };
   }
 
@@ -100,6 +101,7 @@ class PassableHvacCard extends LitElement {
     this._statsShowSetpoint = true;
     this._statsHoverIdx = {};
     this._statsRuntimeZone = null;
+    this._statsBalanceMode = "avg";
     this._lastHvacControlsTab = null;
     this._statsInFlight = new Set();
     this._cardId = `phc-${Math.random().toString(36).substr(2, 9)}`;
@@ -5616,64 +5618,297 @@ class PassableHvacCard extends LitElement {
     `;
   }
 
+  _calcNumericMedian(values) {
+    const clean = (Array.isArray(values) ? values : [])
+      .filter((v) => typeof v === "number" && isFinite(v))
+      .sort((a, b) => a - b);
+    if (clean.length === 0) return null;
+    const mid = Math.floor(clean.length / 2);
+    return clean.length % 2 === 1 ? clean[mid] : (clean[mid - 1] + clean[mid]) / 2;
+  }
+
+  _calcSortedQuantile(sorted, q) {
+    if (!Array.isArray(sorted) || sorted.length === 0) return null;
+    if (sorted.length === 1) return sorted[0];
+    const pos = Math.max(0, Math.min(1, q)) * (sorted.length - 1);
+    const lo = Math.floor(pos);
+    const hi = Math.ceil(pos);
+    if (lo === hi) return sorted[lo];
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+  }
+
+  _computeZoneBalanceAnalytics(data, visibleZones) {
+    const allSensors = Array.isArray(data?.sensors) ? data.sensors : [];
+    const timestamps = Array.isArray(data?.timestampsMs) ? data.timestampsMs : [];
+    const n = timestamps.length;
+    const zoneAnalytics = {};
+    const sensorAnalytics = {};
+
+    (visibleZones || []).forEach((zm) => {
+      const zSensors = allSensors.filter((s) => s.zoneKey === zm.key);
+      const bucketMedians = new Array(n).fill(null);
+      const bucketCounts = new Array(n).fill(0);
+      const validMedians = [];
+
+      for (let t = 0; t < n; t++) {
+        const vals = [];
+        for (let j = 0; j < zSensors.length; j++) {
+          const v = zSensors[j].series?.[t];
+          if (typeof v === "number" && isFinite(v)) vals.push(v);
+        }
+        bucketCounts[t] = vals.length;
+        if (vals.length > 0) {
+          const med = this._calcNumericMedian(vals);
+          bucketMedians[t] = med;
+          if (med !== null) validMedians.push(med);
+        }
+      }
+
+      const liveVals = zSensors
+        .map((s) => s.currentTemp)
+        .filter((v) => typeof v === "number" && isFinite(v));
+      const liveZoneMedian = this._calcNumericMedian(liveVals);
+      const avgZoneMedian = validMedians.length > 0
+        ? Math.round((validMedians.reduce((a, b) => a + b, 0) / validMedians.length) * 10) / 10
+        : (liveZoneMedian !== null ? Math.round(liveZoneMedian * 10) / 10 : null);
+
+      zoneAnalytics[zm.key] = {
+        avgZoneMedian,
+        liveZoneMedian: liveZoneMedian !== null ? Math.round(liveZoneMedian * 10) / 10 : null,
+        hasHistory: validMedians.length > 1,
+        sensorCount: zSensors.length,
+      };
+
+      zSensors.forEach((s) => {
+        const tempSamples = [];
+        const offsetSamples = [];
+        for (let t = 0; t < n; t++) {
+          const v = s.series?.[t];
+          if (typeof v !== "number" || !isFinite(v)) continue;
+          tempSamples.push(v);
+          if (bucketMedians[t] !== null && (bucketCounts[t] >= 2 || zSensors.length === 1)) {
+            offsetSamples.push(v - bucketMedians[t]);
+          }
+        }
+
+        const hasHistory = offsetSamples.length > 1;
+        let avgTemp = tempSamples.length > 0
+          ? Math.round((tempSamples.reduce((a, b) => a + b, 0) / tempSamples.length) * 10) / 10
+          : s.currentTemp;
+
+        let avgDelta = null;
+        let p10Delta = null;
+        let p90Delta = null;
+
+        if (offsetSamples.length > 0) {
+          const meanOff = offsetSamples.reduce((a, b) => a + b, 0) / offsetSamples.length;
+          avgDelta = Math.round(meanOff * 10) / 10;
+          if (Math.abs(avgDelta) < 0.05) avgDelta = 0;
+
+          if (offsetSamples.length >= 2 && zSensors.length >= 2) {
+            const sortedOff = [...offsetSamples].sort((a, b) => a - b);
+            const rawLo = sortedOff.length >= 5 ? this._calcSortedQuantile(sortedOff, 0.1) : sortedOff[0];
+            const rawHi = sortedOff.length >= 5 ? this._calcSortedQuantile(sortedOff, 0.9) : sortedOff[sortedOff.length - 1];
+            p10Delta = rawLo !== null ? Math.round(rawLo * 10) / 10 : null;
+            p90Delta = rawHi !== null ? Math.round(rawHi * 10) / 10 : null;
+          }
+        } else if (s.currentTemp !== null && liveZoneMedian !== null) {
+          avgDelta = Math.round((s.currentTemp - liveZoneMedian) * 10) / 10;
+          if (Math.abs(avgDelta) < 0.05) avgDelta = 0;
+        }
+
+        sensorAnalytics[s.entityId] = {
+          avgTemp,
+          avgDelta,
+          p10Delta,
+          p90Delta,
+          sampleCount: offsetSamples.length,
+          hasHistory,
+        };
+      });
+    });
+
+    return { zoneAnalytics, sensorAnalytics };
+  }
+
   _renderStatsBalanceTab(data) {
+    const mode = this._statsBalanceMode === "live" ? "live" : "avg";
+    const hoursLabel = (data?.hours || this._statsHours) === 168 ? "7d" : `${data?.hours || this._statsHours}h`;
     const visibleZones = this._statsZone === "all"
       ? (data?.zones || [])
       : (data?.zones || []).filter((z) => z.key === this._statsZone);
-    const scopeSensors = (this._statsZone === "all"
+    const rawScopeSensors = this._statsZone === "all"
       ? (data?.sensors || [])
-      : (data?.sensors || []).filter((s) => s.zoneKey === this._statsZone)
-    ).filter((s) => s.currentTemp !== null);
+      : (data?.sensors || []).filter((s) => s.zoneKey === this._statsZone);
+
+    const { zoneAnalytics, sensorAnalytics } = this._computeZoneBalanceAnalytics(data, visibleZones);
+
+    const scopeSensors = rawScopeSensors
+      .map((s) => ({
+        ...s,
+        balance: sensorAnalytics[s.entityId] || {
+          avgTemp: s.currentTemp,
+          avgDelta: null,
+          p10Delta: null,
+          p90Delta: null,
+          sampleCount: 0,
+          hasHistory: false,
+        },
+      }))
+      .filter((s) => (mode === "avg" ? (s.balance.avgTemp !== null || s.currentTemp !== null) : s.currentTemp !== null));
 
     if (scopeSensors.length === 0) {
-      return html`<div class="advisor-empty-sim">No live room temperatures available for balance analysis.</div>`;
+      return html`<div class="advisor-empty-sim">No room temperature data available for balance analysis.</div>`;
     }
 
-    const sortedByTemp = [...scopeSensors].sort((a, b) => b.currentTemp - a.currentTemp);
-    const warmest = sortedByTemp[0];
-    const coolest = sortedByTemp[sortedByTemp.length - 1];
-    const spread = Math.round((warmest.currentTemp - coolest.currentTemp) * 10) / 10;
+    const fmtDelta = (val) => {
+      if (val == null || isNaN(val)) return "--";
+      const clean = Math.abs(val) < 0.05 ? 0 : val;
+      return `${clean > 0 ? "+" : ""}${clean.toFixed(1)}°`;
+    };
 
     const zoneByKey = Object.fromEntries(visibleZones.map((z) => [z.key, z]));
-    const allDeltas = scopeSensors
-      .map((s) => {
-        const sp = zoneByKey[s.zoneKey]?.liveSetpoint;
-        return sp != null ? s.currentTemp - sp : null;
-      })
-      .filter((d) => d !== null);
-    const meanDelta = allDeltas.length > 0
-      ? allDeltas.reduce((a, b) => a + b, 0) / allDeltas.length
-      : null;
-    const maxScale = Math.max(3, Math.ceil(Math.max(1, ...allDeltas.map((d) => Math.abs(d))) + 0.5));
+
+    let kpi1Label, kpi1Val, kpi2Label, kpi2Val, kpi3Label, kpi3Val;
+    let maxScale = 3;
+
+    if (mode === "avg") {
+      const withAvgDelta = scopeSensors.filter((s) => s.balance.avgDelta !== null);
+      const sortedByBias = [...(withAvgDelta.length > 0 ? withAvgDelta : scopeSensors)].sort(
+        (a, b) => (b.balance.avgDelta ?? b.balance.avgTemp ?? -999) - (a.balance.avgDelta ?? a.balance.avgTemp ?? -999)
+      );
+      const warmest = sortedByBias[0];
+      const coolest = sortedByBias[sortedByBias.length - 1];
+
+      const avgTemps = scopeSensors
+        .map((s) => s.balance.avgTemp ?? s.currentTemp)
+        .filter((v) => typeof v === "number" && isFinite(v));
+      const spread = avgTemps.length >= 2
+        ? Math.round((Math.max(...avgTemps) - Math.min(...avgTemps)) * 10) / 10
+        : 0;
+
+      const scaleCandidates = [];
+      scopeSensors.forEach((s) => {
+        if (s.balance.avgDelta != null) scaleCandidates.push(Math.abs(s.balance.avgDelta));
+        if (s.balance.p10Delta != null) scaleCandidates.push(Math.abs(s.balance.p10Delta));
+        if (s.balance.p90Delta != null) scaleCandidates.push(Math.abs(s.balance.p90Delta));
+      });
+      maxScale = Math.max(2.5, Math.ceil(Math.max(1, ...scaleCandidates) + 0.5));
+
+      const singleZoneMed = visibleZones.length === 1
+        ? zoneAnalytics[visibleZones[0].key]?.avgZoneMedian
+        : null;
+
+      kpi1Label = `${hoursLabel} Warmest vs Zone`;
+      kpi1Val = warmest.balance.avgDelta !== null
+        ? `${warmest.cleanName} (${fmtDelta(warmest.balance.avgDelta)})`
+        : `${warmest.cleanName} (${(warmest.balance.avgTemp ?? warmest.currentTemp).toFixed(1)}°)`;
+      kpi2Label = `${hoursLabel} Coolest vs Zone`;
+      kpi2Val = coolest.balance.avgDelta !== null
+        ? `${coolest.cleanName} (${fmtDelta(coolest.balance.avgDelta)})`
+        : `${coolest.cleanName} (${(coolest.balance.avgTemp ?? coolest.currentTemp).toFixed(1)}°)`;
+      kpi3Label = singleZoneMed !== null ? `${hoursLabel} Spread • Med` : `${hoursLabel} Home Spread`;
+      kpi3Val = singleZoneMed !== null
+        ? `Δ${spread.toFixed(1)}° • ${singleZoneMed.toFixed(1)}°`
+        : `Δ${spread.toFixed(1)}° • ${scopeSensors.length} rms`;
+    } else {
+      const sortedByTemp = [...scopeSensors].sort((a, b) => b.currentTemp - a.currentTemp);
+      const warmest = sortedByTemp[0];
+      const coolest = sortedByTemp[sortedByTemp.length - 1];
+      const spread = Math.round((warmest.currentTemp - coolest.currentTemp) * 10) / 10;
+
+      const allDeltas = scopeSensors
+        .map((s) => {
+          const sp = zoneByKey[s.zoneKey]?.liveSetpoint;
+          return sp != null ? s.currentTemp - sp : null;
+        })
+        .filter((d) => d !== null);
+      const meanDelta = allDeltas.length > 0
+        ? allDeltas.reduce((a, b) => a + b, 0) / allDeltas.length
+        : null;
+      maxScale = Math.max(3, Math.ceil(Math.max(1, ...allDeltas.map((d) => Math.abs(d))) + 0.5));
+
+      kpi1Label = "Warmest Room";
+      kpi1Val = `${warmest.cleanName} (${warmest.currentTemp.toFixed(1)}°)`;
+      kpi2Label = "Coolest Room";
+      kpi2Val = `${coolest.cleanName} (${coolest.currentTemp.toFixed(1)}°)`;
+      kpi3Label = this._statsZone === "all" ? "Home Spread • Avg Δ" : "Zone Spread • Avg Δ";
+      kpi3Val = `Δ${spread.toFixed(1)}°${meanDelta !== null ? ` • ${fmtDelta(meanDelta)}` : ""}`;
+    }
 
     return html`
+      <div class="stats-balance-toolbar">
+        <span class="stats-balance-caption">
+          ${mode === "avg"
+            ? `${hoursLabel} avg offset vs zone median`
+            : "Live offset vs thermostat setpoint"}
+        </span>
+        <div class="stats-segmented" role="group" aria-label="Room balance mode">
+          <button
+            type="button"
+            class="stats-seg-btn ${mode === "avg" ? "active" : ""}"
+            aria-pressed="${mode === "avg" ? "true" : "false"}"
+            @click=${() => {
+              this._fireHaptic("light");
+              this._statsBalanceMode = "avg";
+            }}
+          >
+            <ha-ripple></ha-ripple>
+            Avg vs Zone
+          </button>
+          <button
+            type="button"
+            class="stats-seg-btn ${mode === "live" ? "active" : ""}"
+            aria-pressed="${mode === "live" ? "true" : "false"}"
+            @click=${() => {
+              this._fireHaptic("light");
+              this._statsBalanceMode = "live";
+            }}
+          >
+            <ha-ripple></ha-ripple>
+            Live vs Setpoint
+          </button>
+        </div>
+      </div>
+
       <div class="stats-mini-metrics" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
         <div class="stats-mini-metric">
-          <span class="mini-label">Warmest Room</span>
-          <span class="mini-val" style="color:#f97316;">${warmest.cleanName} (${warmest.currentTemp.toFixed(1)}°)</span>
+          <span class="mini-label">${kpi1Label}</span>
+          <span class="mini-val" style="color:var(--m3-heat);">${kpi1Val}</span>
         </div>
         <div class="stats-mini-metric">
-          <span class="mini-label">Coolest Room</span>
-          <span class="mini-val" style="color:#38bdf8;">${coolest.cleanName} (${coolest.currentTemp.toFixed(1)}°)</span>
+          <span class="mini-label">${kpi2Label}</span>
+          <span class="mini-val" style="color:var(--m3-cool);">${kpi2Val}</span>
         </div>
         <div class="stats-mini-metric">
-          <span class="mini-label">Home Spread • Avg Δ</span>
-          <span class="mini-val">
-            Δ${spread.toFixed(1)}°${meanDelta !== null ? ` • ${meanDelta >= 0 ? "+" : ""}${meanDelta.toFixed(1)}°` : ""}
-          </span>
+          <span class="mini-label">${kpi3Label}</span>
+          <span class="mini-val">${kpi3Val}</span>
         </div>
       </div>
 
       ${visibleZones.map((zm) => {
+        const zInfo = zoneAnalytics[zm.key] || {};
         const zSensors = scopeSensors
           .filter((s) => s.zoneKey === zm.key)
           .map((s) => {
+            if (mode === "avg") {
+              return {
+                ...s,
+                displayTemp: s.balance.avgTemp ?? s.currentTemp,
+                delta: s.balance.avgDelta,
+              };
+            }
             const delta = zm.liveSetpoint != null ? Math.round((s.currentTemp - zm.liveSetpoint) * 10) / 10 : null;
-            return { ...s, delta };
+            return {
+              ...s,
+              displayTemp: s.currentTemp,
+              delta,
+            };
           })
-          .sort((a, b) => (b.delta ?? b.currentTemp) - (a.delta ?? a.currentTemp));
+          .sort((a, b) => (b.delta ?? b.displayTemp ?? -999) - (a.delta ?? a.displayTemp ?? -999));
         if (zSensors.length === 0) return "";
         const actLabel = zm.action === "heating" ? "Heating" : zm.action === "cooling" ? "Cooling" : zm.action === "fan" ? "Fan" : "Idle";
+        const hasAnyWhisker = mode === "avg" && zSensors.some((s) => s.balance.p10Delta != null && s.balance.p90Delta != null);
 
         return html`
           <div class="passable-section-card">
@@ -5682,10 +5917,21 @@ class PassableHvacCard extends LitElement {
                 <span>${zm.name}</span>
               </div>
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                ${zm.liveSetpoint != null
-                  ? html`<span class="zone-inline-chip neutral">Set ${zm.liveSetpoint}°F</span>`
-                  : ""}
-                <span class="zone-inline-chip ${zm.action === "heating" ? "warning" : (zm.action === "cooling" ? "info" : "neutral")}">${actLabel}</span>
+                ${mode === "avg"
+                  ? html`
+                      ${zInfo.avgZoneMedian != null
+                        ? html`<span class="zone-inline-chip neutral">${hoursLabel} Med ${zInfo.avgZoneMedian.toFixed(1)}°F</span>`
+                        : ""}
+                      ${zm.liveSetpoint != null
+                        ? html`<span class="zone-inline-chip neutral">Set ${zm.liveSetpoint}°F</span>`
+                        : ""}
+                    `
+                  : html`
+                      ${zm.liveSetpoint != null
+                        ? html`<span class="zone-inline-chip neutral">Set ${zm.liveSetpoint}°F</span>`
+                        : ""}
+                      <span class="zone-inline-chip ${zm.action === "heating" ? "warning" : (zm.action === "cooling" ? "info" : "neutral")}">${actLabel}</span>
+                    `}
               </div>
             </div>
 
@@ -5693,11 +5939,22 @@ class PassableHvacCard extends LitElement {
               ${zSensors.map((s) => {
                 const d = s.delta;
                 const toneClass = d == null ? "balanced" : (d > 0.5 ? "warm" : (d < -0.5 ? "cool" : "balanced"));
-                const barWidthPct = d == null ? 0 : Math.min(50, (Math.abs(d) / maxScale) * 50);
-                const barLeftPct = d == null ? 50 : (d >= 0 ? 50 : 50 - barWidthPct);
+                const rawBarWidthPct = d == null ? 0 : Math.min(50, (Math.abs(d) / maxScale) * 50);
+                const barWidthPct = d == null ? 0 : Math.max(1.5, rawBarWidthPct);
+                const barLeftPct = d == null
+                  ? 50
+                  : (Math.abs(d) < 0.05 ? 50 - barWidthPct / 2 : (d > 0 ? 50 : 50 - barWidthPct));
 
                 let rangeStyle = "";
-                if (zm.liveSetpoint != null && s.min != null && s.max != null) {
+                if (mode === "avg") {
+                  if (s.balance.p10Delta != null && s.balance.p90Delta != null) {
+                    const minD = Math.max(-maxScale, Math.min(maxScale, s.balance.p10Delta));
+                    const maxD = Math.max(-maxScale, Math.min(maxScale, s.balance.p90Delta));
+                    const leftPct = 50 + (minD / maxScale) * 50;
+                    const rightPct = 50 + (maxD / maxScale) * 50;
+                    rangeStyle = `left:${leftPct.toFixed(1)}%; width:${Math.max(1.5, rightPct - leftPct).toFixed(1)}%;`;
+                  }
+                } else if (zm.liveSetpoint != null && s.min != null && s.max != null) {
                   const minD = Math.max(-maxScale, Math.min(maxScale, s.min - zm.liveSetpoint));
                   const maxD = Math.max(-maxScale, Math.min(maxScale, s.max - zm.liveSetpoint));
                   const leftPct = 50 + (minD / maxScale) * 50;
@@ -5705,12 +5962,16 @@ class PassableHvacCard extends LitElement {
                   rangeStyle = `left:${leftPct.toFixed(1)}%; width:${Math.max(1.5, rightPct - leftPct).toFixed(1)}%;`;
                 }
 
+                const rowTitle = mode === "avg"
+                  ? `${s.name} — ${hoursLabel} avg ${s.displayTemp != null ? `${s.displayTemp.toFixed(1)}°F` : "--"} (${fmtDelta(d)} vs zone median${s.balance.p10Delta != null && s.balance.p90Delta != null ? `, P10–P90 ${fmtDelta(s.balance.p10Delta)} to ${fmtDelta(s.balance.p90Delta)}` : ""})${s.currentTemp != null ? ` • Live ${s.currentTemp.toFixed(1)}°F` : ""} — tap for entity history`
+                  : `${s.name} — tap for entity history`;
+
                 return html`
                   <button
                     type="button"
                     class="stats-balance-row"
                     @click=${() => this._showMoreInfo(s.entityId)}
-                    title="${s.name} — tap for entity history"
+                    title="${rowTitle}"
                   >
                     <div class="stats-balance-top">
                       <div class="stats-usage-name-wrap">
@@ -5719,14 +5980,20 @@ class PassableHvacCard extends LitElement {
                         <span class="zone-inline-chip ${s.isLimiting ? "warning" : (s.isActive ? "info" : "neutral")}">
                           ${s.isLimiting ? "Limiting" : (s.isActive ? "Active" : "Standby")}
                         </span>
-                        ${s.passiveRate
-                          ? html`<span class="stats-balance-drift">${s.passiveRate}</span>`
-                          : ""}
+                        ${mode === "avg"
+                          ? (s.currentTemp != null
+                              ? html`<span class="stats-balance-drift">Now ${s.currentTemp.toFixed(1)}°</span>`
+                              : "")
+                          : (s.passiveRate
+                              ? html`<span class="stats-balance-drift">${s.passiveRate}</span>`
+                              : "")}
                       </div>
                       <div class="stats-balance-vals">
-                        <span class="stats-balance-temp">${s.currentTemp.toFixed(1)}°F</span>
+                        ${s.displayTemp != null
+                          ? html`<span class="stats-balance-temp">${s.displayTemp.toFixed(1)}°F</span>`
+                          : ""}
                         ${d != null
-                          ? html`<span class="stats-delta-pill ${toneClass}">${d >= 0 ? "+" : ""}${d.toFixed(1)}°</span>`
+                          ? html`<span class="stats-delta-pill ${toneClass}">${fmtDelta(d)}</span>`
                           : ""}
                       </div>
                     </div>
@@ -5737,12 +6004,22 @@ class PassableHvacCard extends LitElement {
                         ? html`<span class="stats-balance-whisker" style="${rangeStyle}"></span>`
                         : ""}
                       ${d != null
-                        ? html`<span class="stats-balance-fill ${toneClass}" style="left:${barLeftPct.toFixed(1)}%; width:${Math.max(1.5, barWidthPct).toFixed(1)}%;"></span>`
+                        ? html`<span class="stats-balance-fill ${toneClass}" style="left:${barLeftPct.toFixed(1)}%; width:${barWidthPct.toFixed(1)}%;"></span>`
                         : ""}
                     </div>
                   </button>
                 `;
               })}
+            </div>
+
+            <div class="stats-balance-scale">
+              <span>−${maxScale}°</span>
+              <span>
+                ${mode === "avg"
+                  ? `0° = Zone Median${hasAnyWhisker ? " • Band: P10–P90" : ""}`
+                  : `0° = Setpoint • Band: ${hoursLabel} Min–Max`}
+              </span>
+              <span>+${maxScale}°</span>
             </div>
           </div>
         `;
@@ -8628,6 +8905,30 @@ class PassableHvacCard extends LitElement {
       .stats-balance-fill.warm { background: var(--m3-heat); }
       .stats-balance-fill.cool { background: var(--m3-cool); }
       .stats-balance-fill.balanced { background: var(--m3-good); }
+      .stats-balance-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .stats-balance-caption {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--m3-on-surface-variant);
+      }
+      .stats-balance-scale {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-top: 7px;
+        padding: 0 2px;
+        font-size: 10.5px;
+        color: var(--m3-on-surface-variant);
+        font-variant-numeric: tabular-nums;
+      }
 
       @media (max-width: 768px) {
         .popup-overlay {

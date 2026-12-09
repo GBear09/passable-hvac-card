@@ -32,7 +32,7 @@ A dynamic, consolidated multi-system HVAC, heat pump, and comfort control custom
 3. **Dedicated HVAC & Climate Stats Popup (`6h` / `24h` / `7d`)**:
    * **4-KPI Header Grid**: Home/Zone Average Temp & Room Spread, Today Runtime (Heat/Cool/Fan), Cycles/hr & Drift, and live **SPAN Panel** Air Handler + Condenser draw.
    * **Temperatures Tab**: Dual-axis multi-room history chart with outdoor temp, thermostat setpoints, Heating/Cooling run bands, night shading, crosshair scrubbing, and toggleable room chips.
-   * **Room Balance Tab**: Diverging bar chart comparing every room's live `±°F` deviation and historical window range against its zone setpoint.
+   * **Room Balance Tab**: Diverging bar chart defaulting to time-averaged **Avg vs Zone** room bias (per-bucket offset vs. zone median over `6h` / `24h` / `7d` with P10–P90 consistency whiskers), plus a one-tap toggle to **Live vs Setpoint** real-time deviations.
    * **Runtime & Power Tab**: 10-Day Bar & Today 24h interactive SVG runtime analytics alongside per-zone SPAN draw, fan recirculation, and filter health status.
 
 4. **Visual Card Editor**:

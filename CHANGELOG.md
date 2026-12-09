@@ -5,6 +5,13 @@ All notable changes to **Passable HVAC Card** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2026-12-09
+
+### Added
+- **Time-Averaged Room Balance (`Avg vs Zone` Median Baseline)**: Added a mode toggle in the **Room Balance** tab of the HVAC & Climate Stats popup defaulting to **Avg vs Zone**, which computes each room's time-averaged temperature offset relative to its zone's per-bucket median across the selected `6h` / `24h` / `7d` window. Using the zone median keeps unvented or extreme outlier rooms from skewing conditioned rooms, while highlighting each room's typical thermal bias independent of setpoint schedules.
+- **Consistency Range Whiskers & Scale Legend**: In **Avg vs Zone** mode, each room's track whisker plots the P10–P90 offset range over the selected window (alongside its window average temperature, live `Now` readout, and zone median chip), with a compact scale legend underneath each zone card.
+- **Live vs Setpoint Toggle**: Preserved the real-time thermostat comparison (`currentTemp - liveSetpoint` with min–max range whiskers and passive drift) as a one-tap **Live vs Setpoint** option in the Room Balance toolbar.
+
 ## [1.8.1] - 2026-12-07
 
 ### Fixed
