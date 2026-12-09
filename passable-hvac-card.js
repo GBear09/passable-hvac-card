@@ -1,6 +1,6 @@
 /**
  * Passable HVAC Card
- * Version: 1.9.0
+ * Version: 1.9.1
  * GitHub: https://github.com/GBear09/passable-hvac-card
  *
  * Dynamic Multi-System HVAC, Heat Pump, and Comfort Control Custom Card for Home Assistant.
@@ -8,7 +8,7 @@
  * dedicated multi-room climate & runtime statistics popup, and air filter maintenance tracking.
  */
 
-const CARD_VERSION = "1.9.0";
+const CARD_VERSION = "1.9.1";
 
 const HVAC_ROOM_PALETTE = [
   "#38bdf8",
@@ -5799,11 +5799,11 @@ class PassableHvacCard extends LitElement {
         ? zoneAnalytics[visibleZones[0].key]?.avgZoneMedian
         : null;
 
-      kpi1Label = `${hoursLabel} Warmest vs Zone`;
+      kpi1Label = `${hoursLabel} Warmest`;
       kpi1Val = warmest.balance.avgDelta !== null
         ? `${warmest.cleanName} (${fmtDelta(warmest.balance.avgDelta)})`
         : `${warmest.cleanName} (${(warmest.balance.avgTemp ?? warmest.currentTemp).toFixed(1)}°)`;
-      kpi2Label = `${hoursLabel} Coolest vs Zone`;
+      kpi2Label = `${hoursLabel} Coolest`;
       kpi2Val = coolest.balance.avgDelta !== null
         ? `${coolest.cleanName} (${fmtDelta(coolest.balance.avgDelta)})`
         : `${coolest.cleanName} (${(coolest.balance.avgTemp ?? coolest.currentTemp).toFixed(1)}°)`;
@@ -5840,8 +5840,8 @@ class PassableHvacCard extends LitElement {
       <div class="stats-balance-toolbar">
         <span class="stats-balance-caption">
           ${mode === "avg"
-            ? `${hoursLabel} avg offset vs zone median`
-            : "Live offset vs thermostat setpoint"}
+            ? `${hoursLabel} avg vs zone median`
+            : "Live vs zone setpoint"}
         </span>
         <div class="stats-segmented" role="group" aria-label="Room balance mode">
           <button
@@ -8909,14 +8909,20 @@ class PassableHvacCard extends LitElement {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         gap: 8px;
         flex-shrink: 0;
+        min-width: 0;
       }
       .stats-balance-caption {
+        flex: 1 1 auto;
+        min-width: 0;
         font-size: 11.5px;
         font-weight: 600;
         color: var(--m3-on-surface-variant);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .stats-balance-scale {
         display: flex;

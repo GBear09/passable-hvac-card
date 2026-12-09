@@ -5,6 +5,11 @@ All notable changes to **Passable HVAC Card** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.1] - 2026-12-09
+
+### Fixed
+- **Room Balance Mode Toggle Stability**: Locked `.stats-balance-toolbar` to `flex-wrap: nowrap` with single-line ellipsized captions (`24h avg vs zone median` / `Live vs zone setpoint`) and tightened the `Warmest` / `Coolest` KPI card labels so the `Avg vs Zone` / `Live vs Setpoint` segmented buttons stay stationary on mobile without jumping between rows when toggled.
+
 ## [1.9.0] - 2026-12-09
 
 ### Added
