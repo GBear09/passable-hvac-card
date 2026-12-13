@@ -5,6 +5,12 @@ All notable changes to **Passable HVAC Card** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.2] - 2026-12-13
+
+### Fixed
+- **Setpoints Hero Banner Overflow on Mobile**: Separated `.hero-status-badges` into a full-width row below `.hero-primary-row` inside `.hero-setpoint-banner` (with `min-width: 0`, `flex-wrap: wrap`, and mobile tightening at `<= 460px`) so wide status badges such as `Swing ±0.4°F • Coast 2.4°F (~17m)` no longer push `TARGET SETPOINT` and the stepper pill outside the card container.
+- **Today Runtime KPI Labels**: Replaced the ambiguous `0.9h H` / `0.9h C` abbreviations in the HVAC & Climate Stats `TODAY RUNTIME` card with `0.9h Heat` / `0.9h Cool` (and `Heat 0.9h • Cool 0h • Fan 0h` in the subtitle).
+
 ## [1.9.1] - 2026-12-09
 
 ### Fixed

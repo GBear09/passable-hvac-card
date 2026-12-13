@@ -1,6 +1,6 @@
 /**
  * Passable HVAC Card
- * Version: 1.9.1
+ * Version: 1.9.2
  * GitHub: https://github.com/GBear09/passable-hvac-card
  *
  * Dynamic Multi-System HVAC, Heat Pump, and Comfort Control Custom Card for Home Assistant.
@@ -8,7 +8,7 @@
  * dedicated multi-room climate & runtime statistics popup, and air filter maintenance tracking.
  */
 
-const CARD_VERSION = "1.9.1";
+const CARD_VERSION = "1.9.2";
 
 const HVAC_ROOM_PALETTE = [
   "#38bdf8",
@@ -4463,61 +4463,64 @@ class PassableHvacCard extends LitElement {
                   <!-- HERO THERMOSTAT CONTROL CARD -->
                   <div class="passable-section-card">
                     <div class="hero-setpoint-banner">
-                      <div class="hero-current-col">
-                        <span class="hero-col-label">CURRENT INDOOR</span>
-                        <div class="hero-current-val-row">
-                          <span class="hero-current-temp">${modalCurrentTemp}°</span>
-                          ${modalHumidity !== null
-                            ? html`<span class="hero-current-hum"><ha-icon icon="mdi:water-percent"></ha-icon>${modalHumidity}%</span>`
-                            : ""}
+                      <div class="hero-primary-row">
+                        <div class="hero-current-col">
+                          <span class="hero-col-label">CURRENT INDOOR</span>
+                          <div class="hero-current-val-row">
+                            <span class="hero-current-temp">${modalCurrentTemp}°</span>
+                            ${modalHumidity !== null
+                              ? html`<span class="hero-current-hum"><ha-icon icon="mdi:water-percent"></ha-icon>${modalHumidity}%</span>`
+                              : ""}
+                          </div>
                         </div>
-                        <div class="hero-status-badges">
-                          ${modalTimeStr
-                            ? html`<span class="passable-badge ${modalHvacAction === 'heating' ? 'badge-heat' : 'badge-cool'}"><ha-icon icon="mdi:clock-fast"></ha-icon>${modalTimeStr} to ${modalTargetTemp}°</span>`
-                            : html`<span class="passable-badge badge-neutral">${modalHvacAction === 'heating' ? 'Heating Active' : modalHvacAction === 'cooling' ? 'Cooling Active' : (modalNextCycleMode && modalNextCycleTime ? `Next ${modalNextCycleMode === 'cool' ? 'Cool' : 'Heat'} ~${modalNextCycleTime}` : 'Holding Target')}</span>`}
-                          ${modalOvershootOn
-                            ? html`<span class="passable-badge badge-overshoot"><ha-icon icon="mdi:delta"></ha-icon>Overshoot Active</span>`
-                            : ""}
-                          ${hasLearnedSwingCoast
+
+                        <div class="hero-target-col">
+                          <span class="hero-col-label">${isHeatCoolRange ? "HEAT / COOL BAND" : "TARGET SETPOINT"}</span>
+                          ${isHeatCoolRange
                             ? html`
-                                <span
-                                  class="passable-badge badge-neutral"
-                                  title="Learned Thermostat Hysteresis Swing & Post-Run Thermal Coast"
-                                >
-                                  <ha-icon icon="mdi:sine-wave"></ha-icon>
-                                  Swing ±${parseFloat(learnedSwing).toFixed(1)}°F${learnedCoastMag !== undefined && learnedCoastMag !== null && !isNaN(parseFloat(learnedCoastMag)) ? ` • Coast ${parseFloat(learnedCoastMag).toFixed(1)}°F` : ""}${learnedCoastDur ? ` (~${Math.round(parseFloat(learnedCoastDur))}m)` : ""}
-                                </span>
+                                <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+                                  <div class="hero-stepper-pill compact-dual">
+                                    <ha-icon icon="mdi:fire" style="--mdc-icon-size:14px; color:#f97316;"></ha-icon>
+                                    <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep, "low")}><ha-ripple></ha-ripple>-</button>
+                                    <span class="hero-step-val">${Math.round(modalLowTarget)}°</span>
+                                    <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep, "low")}><ha-ripple></ha-ripple>+</button>
+                                  </div>
+                                  <div class="hero-stepper-pill compact-dual">
+                                    <ha-icon icon="mdi:snowflake" style="--mdc-icon-size:14px; color:#38bdf8;"></ha-icon>
+                                    <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep, "high")}><ha-ripple></ha-ripple>-</button>
+                                    <span class="hero-step-val">${Math.round(modalHighTarget)}°</span>
+                                    <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep, "high")}><ha-ripple></ha-ripple>+</button>
+                                  </div>
+                                </div>
                               `
-                            : ""}
+                            : html`
+                                <div class="hero-stepper-pill">
+                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep)}><ha-ripple></ha-ripple>-</button>
+                                  <span class="hero-step-val">${modalTargetTemp}°F</span>
+                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep)}><ha-ripple></ha-ripple>+</button>
+                                </div>
+                              `}
                         </div>
                       </div>
 
-                      <div class="hero-target-col">
-                        <span class="hero-col-label">${isHeatCoolRange ? "HEAT / COOL BAND" : "TARGET SETPOINT"}</span>
-                        ${isHeatCoolRange
+                      <div class="hero-status-badges">
+                        ${modalTimeStr
+                          ? html`<span class="passable-badge ${modalHvacAction === 'heating' ? 'badge-heat' : 'badge-cool'}"><ha-icon icon="mdi:clock-fast"></ha-icon>${modalTimeStr} to ${modalTargetTemp}°</span>`
+                          : html`<span class="passable-badge badge-neutral">${modalHvacAction === 'heating' ? 'Heating Active' : modalHvacAction === 'cooling' ? 'Cooling Active' : (modalNextCycleMode && modalNextCycleTime ? `Next ${modalNextCycleMode === 'cool' ? 'Cool' : 'Heat'} ~${modalNextCycleTime}` : 'Holding Target')}</span>`}
+                        ${modalOvershootOn
+                          ? html`<span class="passable-badge badge-overshoot"><ha-icon icon="mdi:delta"></ha-icon>Overshoot Active</span>`
+                          : ""}
+                        ${hasLearnedSwingCoast
                           ? html`
-                              <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
-                                <div class="hero-stepper-pill compact-dual">
-                                  <ha-icon icon="mdi:fire" style="--mdc-icon-size:14px; color:#f97316;"></ha-icon>
-                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep, "low")}><ha-ripple></ha-ripple>-</button>
-                                  <span class="hero-step-val">${Math.round(modalLowTarget)}°</span>
-                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep, "low")}><ha-ripple></ha-ripple>+</button>
-                                </div>
-                                <div class="hero-stepper-pill compact-dual">
-                                  <ha-icon icon="mdi:snowflake" style="--mdc-icon-size:14px; color:#38bdf8;"></ha-icon>
-                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep, "high")}><ha-ripple></ha-ripple>-</button>
-                                  <span class="hero-step-val">${Math.round(modalHighTarget)}°</span>
-                                  <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep, "high")}><ha-ripple></ha-ripple>+</button>
-                                </div>
-                              </div>
+                              <span
+                                class="passable-badge badge-neutral"
+                                title="Learned Thermostat Hysteresis Swing & Post-Run Thermal Coast"
+                              >
+                                <ha-icon icon="mdi:sine-wave"></ha-icon>
+                                Swing ±${parseFloat(learnedSwing).toFixed(1)}°F${learnedCoastMag !== undefined && learnedCoastMag !== null && !isNaN(parseFloat(learnedCoastMag)) ? ` • Coast ${parseFloat(learnedCoastMag).toFixed(1)}°F` : ""}${learnedCoastDur ? ` (~${Math.round(parseFloat(learnedCoastDur))}m)` : ""}
+                              </span>
                             `
-                          : html`
-                              <div class="hero-stepper-pill">
-                                <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, -modalTempStep)}><ha-ripple></ha-ripple>-</button>
-                                <span class="hero-step-val">${modalTargetTemp}°F</span>
-                                <button class="hero-step-btn" @click=${() => this._adjustHvacTemp(climateId, modalTempStep)}><ha-ripple></ha-ripple>+</button>
-                              </div>
-                            `}
+                          : ""}
                       </div>
                     </div>
 
@@ -6184,6 +6187,12 @@ class PassableHvacCard extends LitElement {
     const sumCool = Math.round(scopeBundles.reduce((a, x) => a + (x.bundle.liveCoolToday || 0), 0) * 10) / 10;
     const fanVals = scopeBundles.map((x) => x.bundle.liveFanToday).filter((v) => v !== null);
     const sumFan = fanVals.length > 0 ? Math.round(fanVals.reduce((a, b) => a + b, 0) * 10) / 10 : null;
+    const todayRuntimeVal = (sumHeat > 0 && sumCool > 0)
+      ? `${Math.round((sumHeat + sumCool) * 10) / 10}h`
+      : (sumHeat > 0 ? `${sumHeat}h Heat` : (sumCool > 0 ? `${sumCool}h Cool` : "0.0h"));
+    const todayRuntimeSub = sumFan !== null
+      ? `Heat ${sumHeat}h • Cool ${sumCool}h • Fan ${sumFan}h`
+      : `Heat ${sumHeat}h • Cool ${sumCool}h`;
 
     const cycleVals = scopeBundles
       .map((x) => (x.bundle.liveCyclesPerHr !== null ? parseFloat(x.bundle.liveCyclesPerHr) : null))
@@ -6410,8 +6419,8 @@ class PassableHvacCard extends LitElement {
               </div>
               <div class="hvac-kpi-card">
                 <span class="kpi-label">TODAY RUNTIME</span>
-                <span class="kpi-val">${sumHeat > 0 ? `${sumHeat}h H` : (sumCool > 0 ? `${sumCool}h C` : "0.0h")}</span>
-                <span class="kpi-sub">${sumFan !== null ? `Fan ${sumFan}h • ${sumHeat}h H/${sumCool}h C` : `${sumHeat}h Heat • ${sumCool}h Cool`}</span>
+                <span class="kpi-val">${todayRuntimeVal}</span>
+                <span class="kpi-sub" title="${todayRuntimeSub}">${todayRuntimeSub}</span>
               </div>
               <div class="hvac-kpi-card">
                 <span class="kpi-label">CYCLES & DRIFT</span>
@@ -7285,6 +7294,9 @@ class PassableHvacCard extends LitElement {
         border-radius: var(--m3-radius-lg);
         padding: 14px;
         flex-shrink: 0;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
         box-sizing: border-box;
       }
       .passable-section-header {
@@ -7315,17 +7327,28 @@ class PassableHvacCard extends LitElement {
       /* Hero Setpoint Banner inside Modal */
       .hero-setpoint-banner {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
+        flex-direction: column;
+        gap: 10px;
         padding-bottom: 12px;
         margin-bottom: 12px;
         border-bottom: 1px solid var(--m3-outline-variant);
+        min-width: 0;
+      }
+      .hero-primary-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px 12px;
+        width: 100%;
+        min-width: 0;
       }
       .hero-current-col {
         display: flex;
         flex-direction: column;
         gap: 4px;
+        min-width: 0;
+        flex: 1 1 auto;
       }
       .hero-col-label {
         font-size: 0.66rem;
@@ -7362,14 +7385,25 @@ class PassableHvacCard extends LitElement {
       .hero-status-badges {
         display: flex;
         flex-wrap: wrap;
-        gap: 5px;
-        margin-top: 2px;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+      }
+      .hero-status-badges .passable-badge {
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        box-sizing: border-box;
       }
       .hero-target-col {
         display: flex;
         flex-direction: column;
         align-items: flex-end;
         gap: 6px;
+        flex-shrink: 0;
+        min-width: 0;
+        max-width: 100%;
+        margin-left: auto;
       }
       .hero-stepper-pill {
         display: flex;
@@ -7379,6 +7413,8 @@ class PassableHvacCard extends LitElement {
         border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 60%, transparent);
         border-radius: var(--m3-radius-full);
         padding: 5px 8px;
+        max-width: 100%;
+        box-sizing: border-box;
       }
       .hero-stepper-pill.compact-dual {
         gap: 5px;
@@ -8248,6 +8284,27 @@ class PassableHvacCard extends LitElement {
         }
         .popup-tab ha-icon {
           --mdc-icon-size: 15px;
+        }
+        .hero-primary-row {
+          gap: 8px 10px;
+        }
+        .hero-current-temp {
+          font-size: 2rem;
+        }
+        .hero-stepper-pill {
+          gap: 6px;
+          padding: 4px 6px;
+        }
+        .hero-step-btn {
+          width: 34px;
+          height: 34px;
+          min-width: 34px;
+          min-height: 34px;
+          font-size: 1.15rem;
+        }
+        .hero-step-val {
+          font-size: 1.2rem;
+          min-width: 46px;
         }
       }
 
