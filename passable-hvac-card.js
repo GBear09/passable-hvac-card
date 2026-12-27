@@ -1,6 +1,6 @@
 /**
  * Passable HVAC Card
- * Version: 1.9.2
+ * Version: 1.9.3
  * GitHub: https://github.com/GBear09/passable-hvac-card
  *
  * Dynamic Multi-System HVAC, Heat Pump, and Comfort Control Custom Card for Home Assistant.
@@ -8,7 +8,7 @@
  * dedicated multi-room climate & runtime statistics popup, and air filter maintenance tracking.
  */
 
-const CARD_VERSION = "1.9.2";
+const CARD_VERSION = "1.9.3";
 
 const HVAC_ROOM_PALETTE = [
   "#38bdf8",
@@ -1359,6 +1359,44 @@ class PassableHvacCard extends LitElement {
       }
     }
 
+    // 2b. For measurement-class *_today sensors lacking `change`, fetch hourly max so we can
+    // exclude the 00:00 rollover hour (where yesterday's final total briefly persists before reset).
+    let hourlyTodayStats = {};
+    const needsHourlyRolloverFix = (dailyId, todayId) => {
+      if (!todayId) return false;
+      const todayArr = statisticsData[todayId];
+      if (!Array.isArray(todayArr) || todayArr.length === 0) return false;
+      const dailyArr = dailyId ? statisticsData[dailyId] : null;
+      const dailyCoveredDates = new Set(
+        (Array.isArray(dailyArr) ? dailyArr : [])
+          .filter((s) => s && s.start && (s.change !== undefined && s.change !== null || s.state !== undefined && s.state !== null))
+          .map((s) => new Date(s.start).toDateString())
+      );
+      return todayArr.some(
+        (s) => s && s.start && (s.change === undefined || s.change === null) && !dailyCoveredDates.has(new Date(s.start).toDateString())
+      );
+    };
+    const hourlyTodayEntities = [];
+    if (needsHourlyRolloverFix(coolDailySensorId, coolTodaySensorId)) hourlyTodayEntities.push(coolTodaySensorId);
+    if (needsHourlyRolloverFix(heatDailySensorId, heatTodaySensorId)) hourlyTodayEntities.push(heatTodaySensorId);
+    if (hourlyTodayEntities.length > 0 && typeof this.hass.callWS === "function") {
+      try {
+        const hourlyRes = await this.hass.callWS({
+          type: "recorder/statistics_during_period",
+          start_time: start10dIso,
+          end_time: endIso,
+          statistic_ids: hourlyTodayEntities,
+          period: "hour",
+          types: ["max"],
+        });
+        if (hourlyRes && typeof hourlyRes === "object") {
+          hourlyTodayStats = hourlyRes;
+        }
+      } catch (hourlyErr) {
+        console.warn("Home Assistant Hourly Statistics API warning:", hourlyErr);
+      }
+    }
+
     // 3. 10-Day outdoor temperature: if statistics didn't provide daily mean for outdoorTempId, fetch 10-day history for outdoorTempId
     let outdoorHistory10d = [];
     const hasOutdoorStats = outdoorTempId && statisticsData[outdoorTempId] && statisticsData[outdoorTempId].length > 0;
@@ -1412,6 +1450,7 @@ class PassableHvacCard extends LitElement {
       climateHistory,
       outdoorHistory,
       statisticsData,
+      hourlyTodayStats,
       outdoorHistory10d,
       climateHistory10d
     };
@@ -3213,6 +3252,7 @@ class PassableHvacCard extends LitElement {
     const outdoorTimeline = cachedHistory ? cachedHistory.outdoorHistory : [];
     const climateTimeline = cachedHistory ? cachedHistory.climateHistory : [];
     const statisticsData = cachedHistory ? (cachedHistory.statisticsData || {}) : {};
+    const hourlyTodayStats = cachedHistory ? (cachedHistory.hourlyTodayStats || {}) : {};
     const outdoorHistory10d = cachedHistory ? (cachedHistory.outdoorHistory10d || []) : [];
     const climateHistory10d = cachedHistory ? (cachedHistory.climateHistory10d || []) : [];
 
@@ -3272,10 +3312,65 @@ class PassableHvacCard extends LitElement {
       return map;
     };
 
+    const indexRolloverSafeDailyMax = (hourlyArray) => {
+      const map = {};
+      if (!Array.isArray(hourlyArray)) return map;
+      hourlyArray.forEach((s) => {
+        if (!s || !s.start || s.max === undefined || s.max === null) return;
+        const val = parseFloat(s.max);
+        if (isNaN(val)) return;
+        const d = new Date(s.start);
+        if (isNaN(d.getTime())) return;
+        // Skip local 00:00 hour so yesterday's final total carried across midnight never dominates today's max.
+        // Because *_today counters are monotonic after reset, hours 01:00-23:00 preserve any 00:00-hour runtime too.
+        if (d.getHours() === 0) return;
+        const key = getLocalDateKey(d);
+        if (!key) return;
+        if (map[key] === undefined || val > map[key]) {
+          map[key] = val;
+        }
+      });
+      return map;
+    };
+
+    const resolveDailyRuntime = (dailyStat, todayStat, hourlySafeMax, fallbackHours) => {
+      if (dailyStat) {
+        if (dailyStat.change !== undefined && dailyStat.change !== null && !isNaN(parseFloat(dailyStat.change))) {
+          return Math.max(0, parseFloat(dailyStat.change));
+        }
+        if (dailyStat.state !== undefined && dailyStat.state !== null && !isNaN(parseFloat(dailyStat.state))) {
+          return Math.max(0, parseFloat(dailyStat.state));
+        }
+        if (dailyStat.max !== undefined && dailyStat.max !== null && !isNaN(parseFloat(dailyStat.max))) {
+          return Math.max(0, parseFloat(dailyStat.max));
+        }
+      }
+      if (todayStat || hourlySafeMax !== undefined) {
+        if (todayStat && todayStat.change !== undefined && todayStat.change !== null && !isNaN(parseFloat(todayStat.change))) {
+          return Math.max(0, parseFloat(todayStat.change));
+        }
+        if (hourlySafeMax !== undefined && !isNaN(hourlySafeMax)) {
+          return Math.max(0, hourlySafeMax);
+        }
+        if (todayStat && todayStat.state !== undefined && todayStat.state !== null && !isNaN(parseFloat(todayStat.state))) {
+          return Math.max(0, parseFloat(todayStat.state));
+        }
+        if (todayStat && todayStat.max !== undefined && todayStat.max !== null && !isNaN(parseFloat(todayStat.max))) {
+          return Math.max(0, parseFloat(todayStat.max));
+        }
+      }
+      if (fallbackHours !== undefined && !isNaN(fallbackHours)) {
+        return Math.max(0, fallbackHours);
+      }
+      return 0.0;
+    };
+
     const coolDailyMap = indexStatsByDate(statisticsData[coolDailySensorId]);
     const heatDailyMap = indexStatsByDate(statisticsData[heatDailySensorId]);
     const coolTodayMap = indexStatsByDate(statisticsData[coolTodaySensorId]);
     const heatTodayMap = indexStatsByDate(statisticsData[heatTodaySensorId]);
+    const coolTodayHourlyMaxMap = indexRolloverSafeDailyMax(hourlyTodayStats[coolTodaySensorId]);
+    const heatTodayHourlyMaxMap = indexRolloverSafeDailyMax(hourlyTodayStats[heatTodaySensorId]);
     const outdoorStatsMap = indexStatsByDate(statisticsData[outdoorTempId]);
 
     const outdoorHistoryByDate = {};
@@ -3333,31 +3428,19 @@ class PassableHvacCard extends LitElement {
         heat = liveHeatToday;
         avgTemp = todayOutdoorAvgStr;
       } else {
-        const coolStat = coolDailyMap[dateKey] || coolTodayMap[dateKey];
-        if (coolStat) {
-          if (coolStat.change !== undefined && coolStat.change !== null && !isNaN(parseFloat(coolStat.change))) {
-            cool = Math.max(0, parseFloat(coolStat.change));
-          } else if (coolStat.state !== undefined && coolStat.state !== null && !isNaN(parseFloat(coolStat.state))) {
-            cool = Math.max(0, parseFloat(coolStat.state));
-          } else if (coolStat.max !== undefined && coolStat.max !== null && !isNaN(parseFloat(coolStat.max))) {
-            cool = Math.max(0, parseFloat(coolStat.max));
-          }
-        } else if (climateDailyDurations[dateKey]) {
-          cool = climateDailyDurations[dateKey].coolHours;
-        }
+        cool = resolveDailyRuntime(
+          coolDailyMap[dateKey],
+          coolTodayMap[dateKey],
+          coolTodayHourlyMaxMap[dateKey],
+          climateDailyDurations[dateKey]?.coolHours
+        );
 
-        const heatStat = heatDailyMap[dateKey] || heatTodayMap[dateKey];
-        if (heatStat) {
-          if (heatStat.change !== undefined && heatStat.change !== null && !isNaN(parseFloat(heatStat.change))) {
-            heat = Math.max(0, parseFloat(heatStat.change));
-          } else if (heatStat.state !== undefined && heatStat.state !== null && !isNaN(parseFloat(heatStat.state))) {
-            heat = Math.max(0, parseFloat(heatStat.state));
-          } else if (heatStat.max !== undefined && heatStat.max !== null && !isNaN(parseFloat(heatStat.max))) {
-            heat = Math.max(0, parseFloat(heatStat.max));
-          }
-        } else if (climateDailyDurations[dateKey]) {
-          heat = climateDailyDurations[dateKey].heatHours;
-        }
+        heat = resolveDailyRuntime(
+          heatDailyMap[dateKey],
+          heatTodayMap[dateKey],
+          heatTodayHourlyMaxMap[dateKey],
+          climateDailyDurations[dateKey]?.heatHours
+        );
 
         const outStat = outdoorStatsMap[dateKey];
         if (outStat && outStat.mean !== undefined && outStat.mean !== null && !isNaN(parseFloat(outStat.mean))) {

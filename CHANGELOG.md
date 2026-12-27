@@ -5,6 +5,11 @@ All notable changes to **Passable HVAC Card** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.3] - 2026-12-27
+
+### Fixed
+- **Midnight Rollover Carryover in 10-Day Runtime Bars**: When falling back to measurement-class `sensor.hvac_*_heating_today` / `cooling_today` statistics that lack reset-aware `change` values, fetch hourly `max` statistics and exclude the local `00:00` rollover hour so yesterday's final runtime total no longer clamps today's bar. Monotonic runtime accumulated during the `00:00` hour remains preserved in hours `01:00–23:00`.
+
 ## [1.9.2] - 2026-12-13
 
 ### Fixed
