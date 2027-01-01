@@ -1,14 +1,16 @@
 /**
  * Passable HVAC Card
- * Version: 1.9.3
- * GitHub: https://github.com/GBear09/passable-hvac-card
+ * Version: 2.0.0
+ * Bundled companion card for Passable Smart Climate Engine
+ * GitHub: https://github.com/GBear09/passable-smart-climate-engine
  *
  * Dynamic Multi-System HVAC, Heat Pump, and Comfort Control Custom Card for Home Assistant.
  * Features multi-zone management, overshoot buffer control, inline fan recirculation,
+ * native 3-tier Grid Outage Conservation overrides & settings,
  * dedicated multi-room climate & runtime statistics popup, and air filter maintenance tracking.
  */
 
-const CARD_VERSION = "1.9.3";
+const CARD_VERSION = "2.0.0";
 
 const HVAC_ROOM_PALETTE = [
   "#38bdf8",
@@ -74,6 +76,11 @@ class PassableHvacCard extends LitElement {
       _statsHoverIdx: { state: true },
       _statsRuntimeZone: { state: true },
       _statsBalanceMode: { state: true },
+      _editingOutageSettings: { state: true },
+      _outageSettingsDraft: { state: true },
+      _savingOutageSettings: { state: true },
+      _outageSettingsError: { state: true },
+      _wsOutageData: { state: true },
     };
   }
 
@@ -102,6 +109,11 @@ class PassableHvacCard extends LitElement {
     this._statsHoverIdx = {};
     this._statsRuntimeZone = null;
     this._statsBalanceMode = "avg";
+    this._editingOutageSettings = false;
+    this._outageSettingsDraft = null;
+    this._savingOutageSettings = false;
+    this._outageSettingsError = null;
+    this._wsOutageData = null;
     this._lastHvacControlsTab = null;
     this._statsInFlight = new Set();
     this._cardId = `phc-${Math.random().toString(36).substr(2, 9)}`;
@@ -251,6 +263,18 @@ class PassableHvacCard extends LitElement {
       "number.passable_climate_comfort_dew_point_max",
       "button.passable_climate_refresh_window_recommendation",
       "button.passable_climate_retrain_thermal_models",
+      "binary_sensor.passable_climate_grid_outage_active",
+      "switch.passable_climate_grid_outage_saver",
+      "binary_sensor.power_grid_status",
+      "sensor.my_home_percentage_charged",
+      "sensor.my_home_solar_power",
+      "input_boolean.eco_mode_request_upstairs_grid_outage",
+      "input_boolean.eco_mode_request_downstairs_grid_outage",
+      "switch.span_panel_ac_condenser_breaker",
+      "switch.span_panel_ac_condenser_2_breaker",
+      "input_number.hvac_preset_eco_heat",
+      "input_number.hvac_preset_eco_cool",
+      "input_number.hvac_preset_protect_heat",
     ]);
 
     const systems = this._getHvacSystems();
@@ -770,6 +794,9 @@ class PassableHvacCard extends LitElement {
       this._statsHoverIdx = {};
     }
     this._activeHvacTab = type || "setpoints";
+    this._editingOutageSettings = false;
+    this._outageSettingsDraft = null;
+    this._outageSettingsError = null;
     this._hvacModal = { unitKey, type: this._activeHvacTab };
     this._lockBackgroundScroll();
     if (this._activeHvacTab === "advisor") {
@@ -786,6 +813,9 @@ class PassableHvacCard extends LitElement {
     }
     this._fireHaptic("light");
     this._activeHvacTab = tabName;
+    this._editingOutageSettings = false;
+    this._outageSettingsDraft = null;
+    this._outageSettingsError = null;
     if (this._hvacModal) {
       this._hvacModal.type = tabName;
       if (tabName === "advisor") {
@@ -900,6 +930,9 @@ class PassableHvacCard extends LitElement {
       this._activeHvacTab = null;
       this._hvacModal = null;
       this._lastHvacControlsTab = null;
+      this._editingOutageSettings = false;
+      this._outageSettingsDraft = null;
+      this._outageSettingsError = null;
       this._detachOverlayScrollGuard();
       this._unlockBackgroundScroll();
       this.requestUpdate();
@@ -2444,22 +2477,47 @@ class PassableHvacCard extends LitElement {
     const outTempStr = outTemp !== null ? `${Math.round(outTemp)}°` : "--";
     const homeAvg = this._getHomeAverageTemp(systems);
 
+    const outage = this._getGridOutageState();
     const powerSummary = this._getTotalHvacPower(systems);
     const totalOpenWindows = (systems || []).reduce((acc, s) => acc + this._getZoneWindowState(s.key, s).openCount, 0);
     const hasHeatPrediction = heatPredictObj?.state === "on";
     const hasAttention = hasHeatPrediction || totalOpenWindows > 0;
     const firstUnitKey = systems?.[0]?.key || "upstairs";
 
+    const outageStripTone = outage.tier === "critical" ? "danger" : (outage.tier === "solar_boost" ? "info" : "warning");
+    const outageStripIcon = outage.tier === "critical"
+      ? "mdi:battery-alert"
+      : (outage.tier === "solar_boost" ? "mdi:solar-power-variant" : "mdi:transmission-tower-off");
+    const outageStripLabel = outage.tier === "critical"
+      ? `Outage · Crit ${Math.round(outage.target_heat_temp)}°`
+      : (outage.tier === "solar_boost"
+        ? `Outage · Solar ${Math.round(outage.target_heat_temp)}°`
+        : `Outage · Eco ${Math.round(outage.target_heat_temp)}°`);
+
     return html`
       <div
-        class="hvac-summary-strip ${winMeta.tone}"
-        @click=${() => this._showHvacModal(firstUnitKey, "advisor")}
-        title="Smart Climate Advisor: Tap for comfort envelope, psychrometrics & forecast trajectory"
+        class="hvac-summary-strip ${outage.active ? "outage-active" : winMeta.tone}"
+        @click=${() => outage.active ? this._openOutageSettingsFromCard(firstUnitKey) : this._showHvacModal(firstUnitKey, "advisor")}
+        title="${outage.active ? "Grid Outage Conservation active — tap to configure settings" : "Smart Climate Advisor: Tap for comfort envelope, psychrometrics & forecast trajectory"}"
       >
         <div class="summary-strip-left">
-          <span class="summary-status-dot ${winMeta.tone}"></span>
-          <span class="summary-win-label">${winMeta.text}</span>
-          ${activeProfile
+          <span class="summary-status-dot ${outage.active ? "outage" : winMeta.tone}"></span>
+          ${outage.active
+            ? html`
+                <span
+                  class="zone-inline-chip ${outageStripTone} clickable"
+                  @click=${(ev) => {
+                    ev.stopPropagation();
+                    this._openOutageSettingsFromCard(firstUnitKey);
+                  }}
+                  title="Grid Outage Conservation overriding HVAC — tap to configure"
+                >
+                  <ha-icon icon="${outageStripIcon}"></ha-icon>
+                  <span>${outageStripLabel}</span>
+                </span>
+              `
+            : html`<span class="summary-win-label">${winMeta.text}</span>`}
+          ${!outage.active && activeProfile
             ? html`
                 <span class="summary-sep">•</span>
                 <span class="summary-profile-pill" title="Active Thermal Profile">
@@ -2971,6 +3029,53 @@ class PassableHvacCard extends LitElement {
 
     const isRedundantFilterHealth = filterMetrics.isAlert && healthState.toLowerCase().includes("filter");
     const unitChips = [];
+    const outage = this._getGridOutageState();
+    if (outage.active) {
+      const targetTxt = `${Math.round(outage.target_heat_temp)}°`;
+      if (outage.tier === "critical") {
+        unitChips.push({
+          severity: 3,
+          cls: "danger",
+          icon: "mdi:battery-alert",
+          label: `Outage Critical · ${targetTxt}`,
+          shortLabel: `Crit ${targetTxt}`,
+          title: `Grid outage critical battery setback (${targetTxt} heat)${outage.battery_soc_pct != null ? ` · Battery ${Math.round(outage.battery_soc_pct)}%` : ""}. Tap to configure.`,
+          onClick: (e) => { e.stopPropagation(); this._openOutageSettingsFromCard(unitKey); },
+        });
+      } else if (outage.tier === "solar_boost") {
+        unitChips.push({
+          severity: 3,
+          cls: "info",
+          icon: "mdi:solar-power-variant",
+          label: `Outage · Solar ${targetTxt}`,
+          shortLabel: `Solar ${targetTxt}`,
+          title: `Grid outage solar surplus thermal banking (${targetTxt} heat)${outage.solar_power_kw != null ? ` · PV ${outage.solar_power_kw.toFixed(1)} kW` : ""}. Tap to configure.`,
+          onClick: (e) => { e.stopPropagation(); this._openOutageSettingsFromCard(unitKey); },
+        });
+      } else {
+        unitChips.push({
+          severity: 3,
+          cls: "warning",
+          icon: "mdi:transmission-tower-off",
+          label: `Grid Outage · Eco ${targetTxt}`,
+          shortLabel: `Outage ${targetTxt}`,
+          title: `Grid outage Eco Mode active (${targetTxt} heat)${outage.battery_soc_pct != null ? ` · Battery ${Math.round(outage.battery_soc_pct)}%` : ""}. Tap to configure.`,
+          onClick: (e) => { e.stopPropagation(); this._openOutageSettingsFromCard(unitKey); },
+        });
+      }
+      const isZoneAcShed = zone === "upstairs" ? outage.upstairs_ac_shed : outage.downstairs_ac_shed;
+      if (isZoneAcShed && (mode === "cool" || mode === "heat_cool")) {
+        unitChips.push({
+          severity: 3,
+          cls: "danger",
+          icon: "mdi:air-conditioner",
+          label: "Outage · AC Shed",
+          shortLabel: "AC Shed",
+          title: "AC condenser breaker shed by SPAN during grid outage. Tap to configure.",
+          onClick: (e) => { e.stopPropagation(); this._openOutageSettingsFromCard(unitKey); },
+        });
+      }
+    }
     if (isHealthAlert && !isRedundantFilterHealth) {
       const sev = (healthState === "Short Cycling" || healthState === "Thermal Stall") ? 3 : 2;
       const shortLabel = healthState === "Short Cycling"
@@ -4122,6 +4227,8 @@ class PassableHvacCard extends LitElement {
     });
 
     return html`
+      ${this._renderOutageStatusCard(unitKey)}
+
       <!-- 0. PIXEL-STYLE DAILY CLIMATE OUTLOOK -->
       <div
         class="climate-outlook-card"
@@ -4330,6 +4437,464 @@ class PassableHvacCard extends LitElement {
     `;
   }
 
+  _isBayesianUnverifiedOn(stateObj) {
+    if (!stateObj || String(stateObj.state).toLowerCase() !== "on") return false;
+    const attrs = stateObj.attributes || {};
+    if (!Array.isArray(attrs.observations) || attrs.observations.length === 0) return false;
+    const occurred = Array.isArray(attrs.occurred_observation_entities) ? attrs.occurred_observation_entities : [];
+    if (occurred.length > 0) return false;
+    return attrs.observations.every((obs) => {
+      const st = obs?.entity_id ? this.hass?.states?.[obs.entity_id] : null;
+      const v = st?.state != null ? String(st.state).trim().toLowerCase() : "";
+      return !v || v === "unknown" || v === "unavailable" || v === "none";
+    });
+  }
+
+  _getGridOutageState() {
+    if (this._wsOutageData && typeof this._wsOutageData === "object" && Object.keys(this._wsOutageData).length > 0) {
+      return this._wsOutageData;
+    }
+    const activeSt = this.hass?.states?.["binary_sensor.passable_climate_grid_outage_active"];
+    const switchSt = this.hass?.states?.["switch.passable_climate_grid_outage_saver"];
+    if (activeSt && activeSt.attributes && activeSt.attributes.tier !== undefined) {
+      const a = activeSt.attributes;
+      return {
+        enabled: a.enabled !== false,
+        active: activeSt.state === "on" || Boolean(a.active),
+        grid_offline: Boolean(a.grid_offline),
+        grid_entity: a.grid_entity || "binary_sensor.power_grid_status",
+        grid_state: a.grid_state || "unknown",
+        tier: a.tier || (activeSt.state === "on" ? "eco" : "inactive"),
+        tier_label: a.tier_label || "Inactive",
+        target_heat_temp: Number(a.target_heat_temp ?? 60),
+        target_cool_temp: Number(a.target_cool_temp ?? 82),
+        cooling_disabled: Boolean(a.cooling_disabled),
+        pause_circulation_on_outage: a.pause_circulation_on_outage !== false,
+        suppress_overshoot: a.suppress_overshoot !== false,
+        battery_soc_entity: a.battery_soc_entity || "sensor.my_home_percentage_charged",
+        battery_soc_pct: a.battery_soc_pct != null && !isNaN(Number(a.battery_soc_pct)) ? Number(a.battery_soc_pct) : null,
+        solar_power_kw: a.solar_power_kw != null && !isNaN(Number(a.solar_power_kw)) ? Number(a.solar_power_kw) : null,
+        eco_heat_temp: Number(a.eco_heat_temp ?? 60),
+        eco_cool_temp: Number(a.eco_cool_temp ?? 82),
+        critical_enabled: a.critical_enabled !== false,
+        critical_soc_pct: Number(a.critical_soc_pct ?? 20),
+        critical_heat_temp: Number(a.critical_heat_temp ?? 55),
+        critical_disable_cool: a.critical_disable_cool !== false,
+        soc_hysteresis_pct: Number(a.soc_hysteresis_pct ?? 5),
+        solar_boost_enabled: a.solar_boost_enabled !== false,
+        solar_boost_min_soc_pct: Number(a.solar_boost_min_soc_pct ?? 65),
+        solar_boost_min_kw: Number(a.solar_boost_min_kw ?? 1.5),
+        solar_boost_heat_temp: Number(a.solar_boost_heat_temp ?? 66),
+        upstairs_ac_shed: Boolean(a.upstairs_ac_shed),
+        downstairs_ac_shed: Boolean(a.downstairs_ac_shed),
+        outage_upstairs_eco_boolean: a.outage_upstairs_eco_boolean || "input_boolean.eco_mode_request_upstairs_grid_outage",
+        outage_downstairs_eco_boolean: a.outage_downstairs_eco_boolean || "input_boolean.eco_mode_request_downstairs_grid_outage",
+        upstairs_condenser_breaker: a.upstairs_condenser_breaker || "switch.span_panel_ac_condenser_breaker",
+        downstairs_condenser_breaker: a.downstairs_condenser_breaker || "switch.span_panel_ac_condenser_2_breaker",
+        from_fallback: false,
+      };
+    }
+
+    // Graceful fallback when passable_climate v1.3.0 backend is not yet installed
+    const gridSt = this.hass?.states?.["binary_sensor.power_grid_status"];
+    const gridRaw = gridSt?.state != null ? String(gridSt.state).trim().toLowerCase() : "unknown";
+    const offlineStates = ["off", "false", "0", "offline", "outage", "islanded", "off_grid", "off-grid", "off_grid_unintentional", "off_grid_intentional", "down", "disconnected", "grid_down", "dsm_grid_down", "dsm_off_grid", "panel_off_grid", "panel_backup", "backup"];
+    const gridOffline = !this._isBayesianUnverifiedOn(gridSt) && offlineStates.includes(gridRaw);
+    const socSt = this.hass?.states?.["sensor.my_home_percentage_charged"];
+    const socVal = socSt && !isNaN(Number(socSt.state)) ? Number(socSt.state) : null;
+    const pvSt = this.hass?.states?.["sensor.my_home_solar_power"];
+    const pvRaw = pvSt && !isNaN(Number(pvSt.state)) ? Number(pvSt.state) : null;
+    const pvUnit = String(pvSt?.attributes?.unit_of_measurement || "kW").toLowerCase();
+    const pvKw = pvRaw !== null ? (pvUnit === "w" ? pvRaw / 1000 : pvRaw) : null;
+    const ecoHeat = Number(this.hass?.states?.["input_number.hvac_preset_eco_heat"]?.state ?? 60) || 60;
+    const ecoCool = Number(this.hass?.states?.["input_number.hvac_preset_eco_cool"]?.state ?? 82) || 82;
+    const critHeat = Number(this.hass?.states?.["input_number.hvac_preset_protect_heat"]?.state ?? 55) || 55;
+    const enabled = switchSt ? switchSt.state !== "off" : true;
+    const upEco = this.hass?.states?.["input_boolean.eco_mode_request_upstairs_grid_outage"]?.state === "on";
+    const dnEco = this.hass?.states?.["input_boolean.eco_mode_request_downstairs_grid_outage"]?.state === "on";
+    const active = enabled && (gridOffline || upEco || dnEco) && gridOffline;
+
+    let tier = "inactive";
+    let tierLabel = "Inactive";
+    let targetHeat = ecoHeat;
+    if (active) {
+      if (socVal !== null && socVal < 20) {
+        tier = "critical";
+        tierLabel = `Outage Critical (${Math.round(critHeat)}°F)`;
+        targetHeat = critHeat;
+      } else if (socVal !== null && socVal >= 65 && pvKw !== null && pvKw >= 1.5) {
+        tier = "solar_boost";
+        tierLabel = "Outage Solar Boost (66°F)";
+        targetHeat = 66;
+      } else {
+        tier = "eco";
+        tierLabel = "Grid Outage Eco";
+        targetHeat = ecoHeat;
+      }
+    }
+
+    return {
+      enabled,
+      active,
+      grid_offline: gridOffline,
+      grid_entity: "binary_sensor.power_grid_status",
+      grid_state: gridRaw,
+      tier,
+      tier_label: tierLabel,
+      target_heat_temp: targetHeat,
+      target_cool_temp: ecoCool,
+      cooling_disabled: tier === "critical",
+      pause_circulation_on_outage: true,
+      suppress_overshoot: true,
+      battery_soc_entity: "sensor.my_home_percentage_charged",
+      battery_soc_pct: socVal,
+      solar_power_kw: pvKw,
+      eco_heat_temp: ecoHeat,
+      eco_cool_temp: ecoCool,
+      critical_enabled: true,
+      critical_soc_pct: 20,
+      critical_heat_temp: critHeat,
+      critical_disable_cool: true,
+      soc_hysteresis_pct: 5,
+      solar_boost_enabled: true,
+      solar_boost_min_soc_pct: 65,
+      solar_boost_min_kw: 1.5,
+      solar_boost_heat_temp: 66,
+      upstairs_ac_shed: Boolean(gridOffline && this.hass?.states?.["switch.span_panel_ac_condenser_breaker"]?.state === "off"),
+      downstairs_ac_shed: Boolean(gridOffline && this.hass?.states?.["switch.span_panel_ac_condenser_2_breaker"]?.state === "off"),
+      outage_upstairs_eco_boolean: "input_boolean.eco_mode_request_upstairs_grid_outage",
+      outage_downstairs_eco_boolean: "input_boolean.eco_mode_request_downstairs_grid_outage",
+      upstairs_condenser_breaker: "switch.span_panel_ac_condenser_breaker",
+      downstairs_condenser_breaker: "switch.span_panel_ac_condenser_2_breaker",
+      from_fallback: true,
+    };
+  }
+
+  _openOutageSettingsFromCard(unitKey = "upstairs") {
+    this._showHvacModal(unitKey, "advisor");
+    this._openOutageSettings();
+  }
+
+  _openOutageSettings(ev = null) {
+    if (ev) ev.stopPropagation();
+    this._fireHaptic("light");
+    const o = this._getGridOutageState();
+    this._outageSettingsDraft = {
+      outage_enabled: Boolean(o.enabled),
+      power_grid_entity: o.grid_entity || "binary_sensor.power_grid_status",
+      outage_battery_soc_entity: o.battery_soc_entity || "sensor.my_home_percentage_charged",
+      pause_circulation_on_outage: o.pause_circulation_on_outage !== false,
+      outage_suppress_overshoot: o.suppress_overshoot !== false,
+      outage_eco_heat_temp: Number(o.eco_heat_temp ?? 60),
+      outage_eco_cool_temp: Number(o.eco_cool_temp ?? 82),
+      outage_critical_enabled: o.critical_enabled !== false,
+      outage_critical_soc_pct: Number(o.critical_soc_pct ?? 20),
+      outage_critical_heat_temp: Number(o.critical_heat_temp ?? 55),
+      outage_critical_disable_cool: o.critical_disable_cool !== false,
+      outage_soc_hysteresis_pct: Number(o.soc_hysteresis_pct ?? 5),
+      outage_solar_boost_enabled: o.solar_boost_enabled !== false,
+      outage_solar_boost_min_soc_pct: Number(o.solar_boost_min_soc_pct ?? 65),
+      outage_solar_boost_min_kw: Number(o.solar_boost_min_kw ?? 1.5),
+      outage_solar_boost_heat_temp: Number(o.solar_boost_heat_temp ?? 66),
+    };
+    this._editingOutageSettings = true;
+    this._outageSettingsError = null;
+    this.requestUpdate();
+  }
+
+  _closeOutageSettings() {
+    this._editingOutageSettings = false;
+    this._outageSettingsDraft = null;
+    this._outageSettingsError = null;
+    this.requestUpdate();
+  }
+
+  _setOutageDraftField(key, value) {
+    this._outageSettingsDraft = {
+      ...(this._outageSettingsDraft || {}),
+      [key]: value,
+    };
+    this.requestUpdate();
+  }
+
+  async _toggleOutageEnabledQuick(ev = null) {
+    if (ev) ev.stopPropagation();
+    if (!this.hass) return;
+    this._fireHaptic("light");
+    const o = this._getGridOutageState();
+    try {
+      const resp = await this.hass.callWS({
+        type: "passable_climate/update_outage_settings",
+        options: { outage_enabled: !o.enabled },
+      });
+      if (resp?.grid_outage) {
+        this._wsOutageData = resp.grid_outage;
+      }
+      this.requestUpdate();
+    } catch (err) {
+      this._outageSettingsError = "Update Passable Smart Climate Engine to v1.3.0 to toggle outage conservation from this card.";
+      this._openOutageSettings();
+    }
+  }
+
+  async _saveOutageSettings() {
+    if (!this.hass || !this._outageSettingsDraft || this._savingOutageSettings) return;
+    this._savingOutageSettings = true;
+    this._outageSettingsError = null;
+    try {
+      const resp = await this.hass.callWS({
+        type: "passable_climate/update_outage_settings",
+        options: this._outageSettingsDraft,
+      });
+      if (resp?.grid_outage) {
+        this._wsOutageData = resp.grid_outage;
+      }
+      this._fireHaptic("success");
+      this._closeOutageSettings();
+    } catch (err) {
+      this._outageSettingsError = err?.message
+        ? `${err.message} (Ensure Passable Smart Climate Engine v1.3.0+ is installed & restarted.)`
+        : "Failed to save Grid Outage Saver settings.";
+    } finally {
+      this._savingOutageSettings = false;
+      this.requestUpdate();
+    }
+  }
+
+  _renderOutageOverrideBanner(unitKey, o, isAcShed) {
+    const tone = o.tier === "critical" ? "danger" : (o.tier === "solar_boost" ? "info" : "warn");
+    const icon = o.tier === "critical"
+      ? "mdi:battery-alert"
+      : (o.tier === "solar_boost" ? "mdi:solar-power-variant" : "mdi:transmission-tower-off");
+    const socStr = o.battery_soc_pct != null ? `Powerwall ${Math.round(o.battery_soc_pct)}%` : "";
+    const pvStr = o.solar_power_kw != null && o.solar_power_kw > 0.1 ? `Solar ${o.solar_power_kw.toFixed(1)} kW` : "";
+    const notes = [
+      `Target ${Math.round(o.target_heat_temp)}°F heat / ${Math.round(o.target_cool_temp)}°F cool`,
+      o.pause_circulation_on_outage ? "Circulation paused" : "",
+      o.suppress_overshoot ? "Overshoot off" : "",
+      isAcShed ? "AC condenser shed by SPAN" : "",
+      socStr,
+      pvStr,
+    ].filter(Boolean).join(" · ");
+    return html`
+      <div class="advisor-alert-banner ${tone}" style="justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:flex-start; gap:8px; min-width:0;">
+          <ha-icon icon="${icon}"></ha-icon>
+          <div style="min-width:0;">
+            <strong>${o.tier_label} Active</strong>
+            <div style="font-size:0.72rem; opacity:0.9; line-height:1.35;">${notes}</div>
+          </div>
+        </div>
+        <button type="button" class="action-mini-btn" @click=${() => this._openOutageSettings()}>
+          <ha-icon icon="mdi:cog-outline"></ha-icon>
+          <span>Configure</span>
+        </button>
+      </div>
+    `;
+  }
+
+  _renderOutageStatusCard(unitKey) {
+    const o = this._getGridOutageState();
+    const badgeCls = o.active
+      ? (o.tier === "critical" ? "danger" : (o.tier === "solar_boost" ? "info" : "warning"))
+      : (o.enabled ? "info" : "neutral");
+    const badgeLabel = o.active
+      ? o.tier_label
+      : (o.enabled ? `Armed · Eco ${Math.round(o.eco_heat_temp)}° / Crit ${Math.round(o.critical_heat_temp)}°` : "Off");
+    const subParts = [
+      o.battery_soc_pct != null ? `Battery ${Math.round(o.battery_soc_pct)}%` : "",
+      o.solar_power_kw != null ? `Solar ${o.solar_power_kw.toFixed(1)} kW` : "",
+      o.pause_circulation_on_outage ? "Fan pause on outage" : "",
+      o.suppress_overshoot ? "Overshoot suppressed" : "",
+    ].filter(Boolean).join(" · ");
+
+    return html`
+      <div class="outage-status-card ${o.active ? "active" : ""}">
+        <div class="outage-status-left">
+          <div class="outage-icon-wrap ${o.active ? "active" : ""}">
+            <ha-icon
+              icon="${o.active ? "mdi:transmission-tower-off" : "mdi:transmission-tower"}"
+              style="--mdc-icon-size:18px;"
+            ></ha-icon>
+          </div>
+          <div class="outage-status-text">
+            <div class="outage-status-title-row">
+              <span class="outage-status-title">${o.active ? "Grid Outage Active" : "Grid Outage Saver"}</span>
+              <span class="zone-inline-chip ${badgeCls}">${badgeLabel}</span>
+            </div>
+            <span class="outage-status-sub">${subParts || "3-tier battery & solar conservation"}</span>
+          </div>
+        </div>
+        <div class="outage-status-actions">
+          <ha-switch
+            .checked=${Boolean(o.enabled)}
+            @change=${(ev) => this._toggleOutageEnabledQuick(ev)}
+            class="popup-switch"
+            title="${o.enabled ? "Disable Grid Outage Saver" : "Enable Grid Outage Saver"}"
+          ></ha-switch>
+          <button
+            type="button"
+            class="action-mini-btn"
+            @click=${(ev) => this._openOutageSettings(ev)}
+            title="Configure 3-tier HVAC Grid Outage Saver"
+          >
+            <ha-icon icon="mdi:cog-outline"></ha-icon>
+            <span>Configure</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  _renderOutageSettingsView(unitKey) {
+    const d = this._outageSettingsDraft || {};
+    const o = this._getGridOutageState();
+    const statusText = o.active
+      ? `Active: ${o.tier_label}${o.battery_soc_pct != null ? ` · SoC ${Math.round(o.battery_soc_pct)}%` : ""}`
+      : `Grid Online (${o.grid_state})`;
+
+    const renderRangeRow = (label, key, min, max, step, unit, help = "") => {
+      const val = Number(d[key] ?? min);
+      const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+      return html`
+        <div class="outage-slider-field">
+          <div class="outage-slider-head">
+            <span class="control-label">${label}</span>
+            <span class="outage-slider-val">${step < 1 ? val.toFixed(1) : Math.round(val)}${unit}</span>
+          </div>
+          <div class="slider-track">
+            <div class="slider-fill" style="width:${pct}%;"></div>
+            <input
+              type="range"
+              class="dimmer-range"
+              min="${min}"
+              max="${max}"
+              step="${step}"
+              .value=${String(val)}
+              @input=${(ev) => this._setOutageDraftField(key, Number(ev.target.value))}
+            />
+          </div>
+          ${help ? html`<div class="outage-help-text">${help}</div>` : ""}
+        </div>
+      `;
+    };
+
+    const renderToggleRow = (label, key, help = "") => html`
+      <div class="control-row" style="padding:4px 0;">
+        <div style="display:flex; flex-direction:column; gap:2px; min-width:0; padding-right:10px;">
+          <span class="control-label">${label}</span>
+          ${help ? html`<span class="outage-help-text">${help}</span>` : ""}
+        </div>
+        <ha-switch
+          .checked=${Boolean(d[key])}
+          @change=${() => this._setOutageDraftField(key, !d[key])}
+          class="popup-switch"
+        ></ha-switch>
+      </div>
+    `;
+
+    return html`
+      <div class="outage-cfg-topbar">
+        <button type="button" class="action-mini-btn" @click=${() => this._closeOutageSettings()}>
+          <ha-icon icon="mdi:arrow-left"></ha-icon>
+          <span>Back</span>
+        </button>
+        <div class="outage-cfg-title-wrap">
+          <span class="outage-cfg-title">HVAC Grid Outage Saver</span>
+          <span class="outage-cfg-sub">${statusText}</span>
+        </div>
+        <button
+          type="button"
+          class="outage-save-btn"
+          ?disabled=${this._savingOutageSettings}
+          @click=${() => this._saveOutageSettings()}
+        >
+          ${this._savingOutageSettings ? "Saving..." : "Save"}
+        </button>
+      </div>
+
+      ${this._outageSettingsError
+        ? html`<div class="advisor-alert-banner danger"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span>${this._outageSettingsError}</span></div>`
+        : ""}
+
+      <div class="passable-section-card">
+        <div class="passable-section-header" style="margin-bottom:6px;">
+          <div class="passable-section-title">
+            <ha-icon icon="mdi:transmission-tower-off" style="--mdc-icon-size:18px; color:var(--primary-color);"></ha-icon>
+            <span>DETECTION &amp; INTERLOCKS</span>
+          </div>
+        </div>
+        ${renderToggleRow("Enable Grid Outage Saver", "outage_enabled", "Automatically enforces 3-tier HVAC battery conservation when grid power goes offline.")}
+        ${renderToggleRow("Pause Circulation Fans on Outage", "pause_circulation_on_outage", "Stops attic/basement convective fans during outages to conserve battery.")}
+        ${renderToggleRow("Suppress Setpoint Overshoot", "outage_suppress_overshoot", "Prevents +2°F / -1°F overshoot while running on battery backup.")}
+        <div class="outage-text-row">
+          <label class="control-label">Power Grid Status Entity</label>
+          <input
+            type="text"
+            class="outage-text-input"
+            .value=${String(d.power_grid_entity || "")}
+            @input=${(ev) => this._setOutageDraftField("power_grid_entity", ev.target.value)}
+          />
+        </div>
+        <div class="outage-text-row">
+          <label class="control-label">Battery SoC Entity</label>
+          <input
+            type="text"
+            class="outage-text-input"
+            .value=${String(d.outage_battery_soc_entity || "")}
+            @input=${(ev) => this._setOutageDraftField("outage_battery_soc_entity", ev.target.value)}
+          />
+        </div>
+      </div>
+
+      <div class="passable-section-card">
+        <div class="passable-section-header" style="margin-bottom:6px;">
+          <div class="passable-section-title">
+            <ha-icon icon="mdi:leaf" style="--mdc-icon-size:18px; color:#16a34a;"></ha-icon>
+            <span>STANDARD OUTAGE ECO</span>
+          </div>
+        </div>
+        ${renderRangeRow("Outage Eco Heat Target", "outage_eco_heat_temp", 48, 68, 1, "°F")}
+        ${renderRangeRow("Outage Eco Cool Target", "outage_eco_cool_temp", 74, 90, 1, "°F")}
+      </div>
+
+      <div class="passable-section-card">
+        <div class="passable-section-header" style="margin-bottom:6px;">
+          <div class="passable-section-title">
+            <ha-icon icon="mdi:battery-alert" style="--mdc-icon-size:18px; color:#ef4444;"></ha-icon>
+            <span>CRITICAL LOW-SOC SETBACK</span>
+          </div>
+        </div>
+        ${renderToggleRow("Enable Critical Low-SoC Tier", "outage_critical_enabled", "Deepens heat setback when Powerwall gets low so furnace blowers don't drain backup to 0%.")}
+        ${d.outage_critical_enabled
+          ? html`
+              ${renderRangeRow("Critical SoC Threshold", "outage_critical_soc_pct", 5, 40, 5, "%")}
+              ${renderRangeRow("Critical Heat Setback", "outage_critical_heat_temp", 45, 62, 1, "°F")}
+              ${renderRangeRow("SoC Recovery Hysteresis", "outage_soc_hysteresis_pct", 2, 15, 1, "%", `Recovers back to Outage Eco at ≥ ${Math.min(100, Number(d.outage_critical_soc_pct ?? 20) + Number(d.outage_soc_hysteresis_pct ?? 5))}% SoC.`)}
+              ${renderToggleRow("Disable Cooling Below Critical SoC", "outage_critical_disable_cool")}
+            `
+          : ""}
+      </div>
+
+      <div class="passable-section-card">
+        <div class="passable-section-header" style="margin-bottom:6px;">
+          <div class="passable-section-title">
+            <ha-icon icon="mdi:solar-power-variant" style="--mdc-icon-size:18px; color:#0284c7;"></ha-icon>
+            <span>SOLAR SURPLUS THERMAL BANKING</span>
+          </div>
+        </div>
+        ${renderToggleRow("Enable Solar Pre-Heat Boost", "outage_solar_boost_enabled", "Uses excess midday solar power during an outage to bank free heat before sunset.")}
+        ${d.outage_solar_boost_enabled
+          ? html`
+              ${renderRangeRow("Min Battery SoC for Solar Boost", "outage_solar_boost_min_soc_pct", 40, 95, 5, "%")}
+              ${renderRangeRow("Min Solar Output", "outage_solar_boost_min_kw", 0.5, 5.0, 0.1, " kW")}
+              ${renderRangeRow("Solar Boost Heat Target", "outage_solar_boost_heat_temp", 60, 72, 1, "°F")}
+            `
+          : ""}
+      </div>
+    `;
+  }
+
   _renderHvacModal(systems = []) {
     if (!this._hvacModal) return html``;
 
@@ -4441,6 +5006,8 @@ class PassableHvacCard extends LitElement {
       : (fanCircObj && fanCircObj.state !== "unavailable" && !isNaN(parseFloat(fanCircObj.state)) ? Math.round(parseFloat(fanCircObj.state)) : null);
     const hasFanCircActive = Boolean(fanCircActiveObj && fanCircActiveObj.state !== "unavailable" && fanCircActiveObj.state !== "unknown");
     const hasFanRecircRow = hasFanCircActive || fanMinVal !== null;
+    const modalOutage = this._getGridOutageState();
+    const isModalAcShed = zone === "upstairs" ? modalOutage.upstairs_ac_shed : modalOutage.downstairs_ac_shed;
 
     return html`
       <div class="popup-overlay" @click=${() => this._closeHvacModal()}>
@@ -4541,8 +5108,13 @@ class PassableHvacCard extends LitElement {
           </div>
 
           <div style="display:flex; flex-direction:column; gap:12px;">
-            ${activeTab === "setpoints"
+            ${this._editingOutageSettings && this._outageSettingsDraft
+              ? this._renderOutageSettingsView(unitKey)
+              : activeTab === "setpoints"
               ? html`
+                  ${modalOutage.active
+                    ? this._renderOutageOverrideBanner(unitKey, modalOutage, isModalAcShed)
+                    : ""}
                   <!-- HERO THERMOSTAT CONTROL CARD -->
                   <div class="passable-section-card">
                     <div class="hero-setpoint-banner">
@@ -8517,6 +9089,84 @@ class PassableHvacCard extends LitElement {
         border: 1px solid color-mix(in srgb, var(--m3-cool) 32%, transparent);
       }
       .advisor-alert-banner.info ha-icon { color: var(--m3-cool); }
+      .advisor-alert-banner.danger {
+        background: color-mix(in srgb, #ef4444 14%, transparent);
+        border: 1px solid color-mix(in srgb, #ef4444 40%, transparent);
+      }
+      .advisor-alert-banner.danger ha-icon { color: #ef4444; }
+      .summary-status-dot.outage {
+        background: #f59e0b;
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+      }
+      .hvac-summary-strip.outage-active {
+        border-color: rgba(245, 158, 11, 0.45);
+        background: color-mix(in srgb, #f59e0b 10%, var(--md-sys-color-surface-container, var(--card-background-color)));
+      }
+      .outage-status-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        border-radius: var(--m3-radius-lg, 16px);
+        background: var(--md-sys-color-surface-container-low, var(--secondary-background-color));
+        border: 1px solid var(--md-sys-color-outline-variant, var(--divider-color));
+      }
+      .outage-status-card.active {
+        background: color-mix(in srgb, #f59e0b 12%, var(--md-sys-color-surface-container-low, var(--card-background-color)));
+        border-color: rgba(245, 158, 11, 0.45);
+      }
+      .outage-status-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+      .outage-icon-wrap {
+        width: 34px; height: 34px; border-radius: 10px;
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        background: var(--md-sys-color-surface-container-high, rgba(128, 128, 128, 0.14));
+        color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
+      }
+      .outage-icon-wrap.active { background: rgba(245, 158, 11, 0.2); color: #d97706; }
+      .outage-status-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .outage-status-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .outage-status-title { font-size: 0.84rem; font-weight: 700; color: var(--md-sys-color-on-surface, var(--primary-text-color)); }
+      .outage-status-sub { font-size: 0.7rem; color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color)); }
+      .outage-status-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+      .outage-cfg-topbar {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 4px 0 8px 0;
+      }
+      .outage-cfg-title-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; flex: 1; }
+      .outage-cfg-title { font-size: 0.92rem; font-weight: 800; color: var(--md-sys-color-on-surface, var(--primary-text-color)); }
+      .outage-cfg-sub { font-size: 0.7rem; color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color)); }
+      .outage-save-btn {
+        border: none; border-radius: 999px; padding: 7px 14px; font-size: 0.78rem; font-weight: 700;
+        background: var(--md-sys-color-primary, var(--primary-color));
+        color: var(--md-sys-color-on-primary, #fff); cursor: pointer;
+      }
+      .outage-save-btn:disabled { opacity: 0.55; cursor: default; }
+      .outage-slider-field { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
+      .outage-slider-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      .outage-slider-val { font-size: 0.8rem; font-weight: 700; color: var(--md-sys-color-primary, var(--primary-color)); font-variant-numeric: tabular-nums; }
+      .outage-help-text { font-size: 0.68rem; color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color)); line-height: 1.3; }
+      .outage-text-row { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
+      .outage-text-input {
+        width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; font-size: 0.8rem;
+        background: var(--md-sys-color-surface-container, rgba(128, 128, 128, 0.08));
+        color: var(--md-sys-color-on-surface, var(--primary-text-color));
+        border: 1px solid var(--md-sys-color-outline-variant, var(--divider-color));
+      }
+      .slider-track {
+        position: relative; width: 100%; height: 28px; border-radius: 999px;
+        background: var(--md-sys-color-surface-container-highest, rgba(128, 128, 128, 0.18));
+        overflow: hidden; display: flex; align-items: center;
+      }
+      .slider-fill {
+        position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px;
+        background: var(--md-sys-color-primary, var(--primary-color)); pointer-events: none;
+      }
+      .dimmer-range {
+        position: relative; z-index: 1; width: 100%; height: 100%; margin: 0;
+        opacity: 0; cursor: pointer;
+      }
       .climate-outlook-card {
         background: linear-gradient(135deg, color-mix(in srgb, var(--m3-primary) 12%, var(--m3-surface)) 0%, color-mix(in srgb, var(--m3-tertiary) 10%, var(--m3-surface)) 100%);
         border: 1px solid color-mix(in srgb, var(--m3-primary) 28%, transparent);
@@ -9675,7 +10325,7 @@ if (!window.customCards.some((card) => card.type === "passable-hvac-card")) {
     type: "passable-hvac-card",
     name: "Passable HVAC Card",
     preview: true,
-    documentationURL: "https://github.com/GBear09/passable-hvac-card",
-    description: "Dynamic multi-system HVAC, heat pump, and comfort control card.",
+    documentationURL: "https://github.com/GBear09/passable-smart-climate-engine",
+    description: "Dynamic multi-system HVAC, heat pump, Grid Outage Conservation, and comfort control card.",
   });
 }

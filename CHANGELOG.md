@@ -5,6 +5,15 @@ All notable changes to **Passable HVAC Card** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-31
+
+### Added
+- **Grid Outage Saver UI & Live Editor**: Added outage summary pill, `alert_layout`-compliant per-zone outage & `AC Shed` chips, `Setpoints` tab override banner, `Advisor & Comfort` tab **Grid Outage Saver** status card, and slide-in live WebSocket settings editor.
+- **Editor State Hygiene**: Resets outage editor draft/error state whenever the modal opens or closes so stale state never persists across sessions.
+
+### Changed
+- **Merged into `passable-smart-climate-engine`**: Starting with v2.0.0, `passable-hvac-card.js` is bundled and auto-registered directly by `passable-smart-climate-engine` (`v1.3.0+`) at `/passable_climate_frontend/passable-hvac-card.js`. Standalone HACS installation of this card repository is no longer required.
+
 ## [1.9.3] - 2026-12-27
 
 ### Fixed
